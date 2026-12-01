@@ -43,6 +43,7 @@ UNGATED = {
     ("PATCH", "/api/v1/account/profile"): "the caller's own account",
     ("GET", "/api/v1/account/sign-in"): "the caller's own account",
     ("DELETE", "/api/v1/account/sign-in/google"): "the caller's own account",
+    ("POST", "/api/v1/account/delete"): "the caller's own account",
     ("POST", "/api/v1/account/sessions/sign-out-everywhere"): "the caller's own account",
     ("POST", "/api/v1/auth/link"): "sign-in",
     ("POST", "/api/v1/auth/peek"): "sign-in",

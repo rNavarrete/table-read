@@ -64,6 +64,7 @@ const SCHEMA_NAMES = [
   'SignInLinkPeek',
   'SignInMethods',
   'ProfileUpdateRequest',
+  'AccountDeleteRequest',
   'AccountSignIn',
   'ApiKeyState',
   'ApiKeySaveRequest',

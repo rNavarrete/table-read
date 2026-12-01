@@ -1111,6 +1111,12 @@ class ProfileUpdateRequest(_Base):
     display_name: str = Field(max_length=80)
 
 
+class AccountDeleteRequest(_Base):
+    """POST /account/delete — the writer types their email to confirm."""
+
+    confirm_email: str = Field(max_length=320)
+
+
 class AccountSignIn(_Base):
     """GET /account/sign-in — how the writer signs in, and where."""
 

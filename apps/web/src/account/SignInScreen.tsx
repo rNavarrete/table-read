@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { ApiError } from '../api/errors'
 import {
+  ACCOUNT_DELETED_COPY,
   getSignInMethods,
   googleSignInUrl,
   rememberNext,
@@ -42,6 +43,7 @@ export function SignInScreen() {
   const params = new URLSearchParams(window.location.search)
   const expired = params.get('expired') === '1'
   const googleFailed = params.get('error') === 'google'
+  const deleted = params.get('deleted') === '1'
   const next = params.get('next')
   const [email, setEmail] = useState('')
   const [state, setState] = useState<State>({ step: 'form', error: null })
@@ -134,12 +136,16 @@ export function SignInScreen() {
       <p className="mt-2 text-13 leading-6 text-tr-text-secondary">
         We&apos;ll email you a link. No password needed.
       </p>
-      {expired || googleFailed ? (
+      {expired || googleFailed || deleted ? (
         <p
           role="status"
           className="mt-4 rounded-card bg-tr-surface-clay px-3 py-2 text-13 text-tr-text-secondary"
         >
-          {expired ? LINK_EXPIRED : GOOGLE_FAILED}
+          {expired
+            ? LINK_EXPIRED
+            : deleted
+              ? ACCOUNT_DELETED_COPY
+              : GOOGLE_FAILED}
         </p>
       ) : null}
       {google ? (

@@ -6,6 +6,7 @@ import { useMe } from './useMe'
 import { Section, primary, secondary } from './accountUi'
 import {
   ProfileSection,
+  DeleteAccountSection,
   SessionsSection,
   SignInSection,
 } from './AccountSections'
@@ -301,6 +302,12 @@ export function SettingsScreen() {
         {me?.mode === 'hosted' ? (
           <Section title="Sessions">
             <SessionsSection />
+          </Section>
+        ) : null}
+
+        {me?.mode === 'hosted' && me.email ? (
+          <Section title="Delete account">
+            <DeleteAccountSection email={me.email} />
           </Section>
         ) : null}
       </main>

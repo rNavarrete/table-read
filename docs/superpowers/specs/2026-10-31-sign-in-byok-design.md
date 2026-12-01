@@ -213,6 +213,11 @@ Each also sets the key's `status`. A Narrative Map 401 is no longer terminal for
 
 After that it signs out and shows "Your account and all your projects were deleted." **Export project** stays available before deleting.
 
+**As built (T12.5 PR):**
+- `POST /account/delete` with `{confirmEmail}` (case and spaces ignored); the section is last on the Account page, and its button stays disabled until the address matches. The Google link goes too.
+- The stop signal fires first. The purge doesn't wait for calls in flight; instead, an import that finishes afterwards finds its account (or its run's row) gone, ends with `UNAUTHENTICATED`, and writes nothing. A map's project is already gone, so it has nothing to write to.
+- The signed-out page says "Your account and all your projects were deleted." The same address can sign up again and starts empty.
+
 ## Tests
 
 **pytest** (hosted-mode tests run with `TABLEREAD_MODE=hosted` and two seeded writers):
