@@ -161,6 +161,7 @@ def create_and_import_events(
     import_run_id: str | None = None,
     import_run: ImportRunRow | None = None,
     should_execute: bool = True,
+    owner_user_id: str | None = None,
 ) -> Generator[str, None, None]:
     """Yield SSE wire frames for the create-and-import stream: a `stage`
     frame per named stage (data contract §9.3), then exactly one terminal
@@ -300,6 +301,7 @@ def create_and_import_events(
                 f"Imported {source_format} script",
                 creation_idempotency_key=creation_idempotency_key,
                 creation_request_hash=creation_request_hash,
+                owner_user_id=owner_user_id,
             )
         except IntegrityError:
             # A concurrent request for the same Idempotency-Key won the

@@ -407,6 +407,7 @@ def test_create_project_idempotency_replays_after_unique_race(db_session, monkey
         *,
         creation_idempotency_key=None,
         creation_request_hash=None,
+        owner_user_id=None,
     ):
         session.add(
             ProjectRow(
@@ -465,6 +466,7 @@ def test_create_project_idempotency_conflicts_after_unique_race(db_session, monk
         *,
         creation_idempotency_key=None,
         creation_request_hash=None,
+        owner_user_id=None,
     ):
         session.add(
             ProjectRow(

@@ -86,6 +86,7 @@ def create_or_resume_run(
     idempotency_key: str,
     request_hash: str,
     content: str,
+    owner_user_id: str | None = None,
 ) -> tuple[ImportRunRow, bool]:
     """Return ``(run, should_execute)`` without ever invoking the model.
 
@@ -103,6 +104,7 @@ def create_or_resume_run(
         run = ImportRunRow(
             id=f"import-{uuid4()}",
             idempotency_key=idempotency_key,
+            owner_user_id=owner_user_id,
             request_hash=request_hash,
             source_hash=source_hash,
             analysis_version=version,

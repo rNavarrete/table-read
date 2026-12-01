@@ -10,60 +10,43 @@ from urllib.parse import urlsplit
 import httpx
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import delete, select
+from hosted_helpers import (
+    ORIGIN,
+    clear_accounts,
+    dev_link,
+    hosted_client,
+    request_link,
+    set_hosted,
+    sign_in,
+)
+from sqlalchemy import select
 
 from auth import config
 from auth import email as auth_email
 from auth.service import hash_token
 from main import app
-from storage.db import Base, SessionLocal, engine
+from storage.db import SessionLocal
 from storage.models import LoginTokenRow, SessionRow, UserRow, _utcnow
-
-ORIGIN = "https://app.example.test"
 
 
 @pytest.fixture(autouse=True)
 def _clean_accounts():
-    Base.metadata.create_all(bind=engine)
-    with SessionLocal() as db:
-        db.execute(delete(SessionRow))
-        db.execute(delete(LoginTokenRow))
-        db.execute(delete(UserRow))
-        db.commit()
-    auth_email._dev_links.clear()
+    clear_accounts()
     yield
 
 
 @pytest.fixture()
 def hosted(monkeypatch):
-    monkeypatch.setenv("TABLEREAD_MODE", "hosted")
-    monkeypatch.setenv("TABLEREAD_APP_ORIGIN", ORIGIN)
-    monkeypatch.setenv("TABLEREAD_DEV_AUTH", "1")
-    monkeypatch.delenv("RESEND_API_KEY", raising=False)
+    set_hosted(monkeypatch)
 
 
-def _client() -> TestClient:
-    # https so the Secure cookie is sent back, as a browser would.
-    return TestClient(app, base_url="https://testserver", headers={"Origin": ORIGIN})
-
-
-def _request_link(client: TestClient, email: str = "Writer@Example.com") -> str:
-    res = client.post("/api/v1/auth/link", json={"email": email})
-    assert res.status_code == 202, res.text
-    link = client.get(
-        "/api/v1/auth/dev-last-link", params={"email": email.lower()}
-    ).json()["link"]
-    return link.split("#token=", 1)[1]
+_client = hosted_client
+_request_link = request_link
+_dev_link = dev_link
 
 
 def _sign_in(client: TestClient, email: str = "writer@example.com") -> None:
-    token = _request_link(client, email)
-    res = client.post("/api/v1/auth/verify", json={"token": token})
-    assert res.status_code == 200, res.text
-
-
-def _dev_link(client: TestClient, email: str) -> str:
-    return client.get("/api/v1/auth/dev-last-link", params={"email": email}).json()["link"]
+    sign_in(client, email)
 
 
 # ── Modes ────────────────────────────────────────────────────────────────

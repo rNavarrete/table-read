@@ -121,6 +121,8 @@ A project that isn't yours is **404, not 403**, so its existence never leaks. Ro
 
 **Claiming existing projects.** `python -m storage.assign_owner --email you@…` assigns every ownerless project and import run to one account. The owner runs it once when moving a local database to hosting _(call)_.
 
+**As built (T12.2 PR):** the gate is a router-level dependency on each of the four routers (projects, ledger, consistency flags, Change Sets), so a new route on them is gated without opting in; the route-coverage test also fails on any new `/api` route outside them that isn't on its explicit list. Idempotency keys are made unique per owner by storing them prefixed with the owner's id in hosted mode, which reuses the existing unique columns instead of rebuilding SQLite tables. `assign_owner` creates the account if it doesn't exist yet.
+
 ## T12.3 Your API key (storage and Settings)
 
 **Storage.** An `api_keys` table: `user_id` (unique), `ciphertext`, `key_hint` (the last 4 characters), `created_at`, `last_validated_at`, `status` (`ok` | `invalid` | `out_of_credits`).
