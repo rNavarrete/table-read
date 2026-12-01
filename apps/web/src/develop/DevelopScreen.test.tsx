@@ -147,6 +147,35 @@ describe('DevelopScreen', () => {
     ).toContain('2')
   })
 
+  it('overlapping edits run in order, each on the newest head', async () => {
+    const before = seeded()
+    const second = { ...before, headSnapshotId: 'snap-2' }
+    const third = { ...before, headSnapshotId: 'snap-3' }
+    let release: (p: Project) => void = () => {}
+    vi.mocked(addDevelopItem)
+      .mockImplementationOnce(
+        () => new Promise<Project>((resolve) => (release = resolve)),
+      )
+      .mockResolvedValueOnce(third)
+    window.history.pushState({}, '', '/develop?project=proj-test&section=spark')
+    await open(before)
+    await userEvent.type(
+      screen.getByLabelText('Type an idea and press Enter'),
+      'One{Enter}',
+    )
+    await userEvent.type(
+      screen.getByLabelText('Write a question and press Enter'),
+      'Two?{Enter}',
+    )
+    // The second waits for the first instead of racing on snap-1.
+    expect(addDevelopItem).toHaveBeenCalledTimes(1)
+    release(second)
+    await waitFor(() => expect(addDevelopItem).toHaveBeenCalledTimes(2))
+    expect(vi.mocked(addDevelopItem).mock.calls[1][3]).toEqual({
+      expectedHeadSnapshotId: 'snap-2',
+    })
+  })
+
   it('a failed call shows the error toast and keeps the project', async () => {
     vi.mocked(addDevelopItem).mockRejectedValue(
       new ApiError(409, {

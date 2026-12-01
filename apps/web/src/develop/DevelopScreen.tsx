@@ -56,6 +56,28 @@ function developIds(project: Project): Set<string> {
   return ids
 }
 
+/** Runs mutations one at a time, handing each the newest Project. */
+class MutationQueue {
+  private latest: Project | null = null
+  private tail: Promise<unknown> = Promise.resolve()
+
+  /** Keep the newest Project the screen has (initial load included). */
+  adopt(project: Project | null) {
+    this.latest = project
+  }
+
+  enqueue(step: (current: Project) => Promise<Project | null>) {
+    const next = this.tail.then(async () => {
+      if (!this.latest) return false
+      const result = await step(this.latest)
+      if (result) this.latest = result
+      return result !== null
+    })
+    this.tail = next
+    return next
+  }
+}
+
 function errorText(err: unknown): string {
   if (err instanceof ApiError) {
     if (err.code === 'CONFLICT_STALE_HEAD')
@@ -113,25 +135,35 @@ export function DevelopScreen() {
     [],
   )
 
+  // Overlapping edits (a blur-save plus an "Add to board" click) run one
+  // after another, each on the newest head, instead of racing on the same
+  // head into CONFLICT_STALE_HEAD.
+  const [queue] = useState(() => new MutationQueue())
+  useEffect(() => {
+    queue.adopt(project)
+  }, [queue, project])
+
   /** Run one server mutation; on success adopt the returned Project and
    * remember any ids it created. */
   const run = useCallback(
-    async (call: (head: string | null) => Promise<Project>) => {
-      const current = project
-      if (!current) return false
-      try {
-        const next = await call(current.headSnapshotId)
-        const before = developIds(current)
-        const created = [...developIds(next)].filter((id) => !before.has(id))
-        if (created.length) setNewIds((prev) => new Set([...prev, ...created]))
-        setProject(next)
-        return true
-      } catch (err) {
-        setToast({ text: errorText(err), tone: 'danger' })
-        return false
-      }
-    },
-    [project],
+    (call: (head: string | null) => Promise<Project>): Promise<boolean> =>
+      queue.enqueue(async (current) => {
+        try {
+          const result = await call(current.headSnapshotId)
+          const before = developIds(current)
+          const created = [...developIds(result)].filter(
+            (id) => !before.has(id),
+          )
+          if (created.length)
+            setNewIds((prev) => new Set([...prev, ...created]))
+          setProject(result)
+          return result
+        } catch (err) {
+          setToast({ text: errorText(err), tone: 'danger' })
+          return null
+        }
+      }),
+    [queue],
   )
 
   const go = useCallback(
