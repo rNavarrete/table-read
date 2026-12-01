@@ -10,6 +10,7 @@ import type { Mode } from './ModeSwitcher'
 // component-only export — the repo's `react-refresh/only-export-components`
 // lint rule warns on mixing a component export with a plain function/const.
 const MODE_PATHS: Record<Mode, string | null> = {
+  Develop: '/develop',
   Write: '/',
   Plan: '/plan',
   Review: '/review',

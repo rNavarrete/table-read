@@ -1,3 +1,4 @@
+import { EMPTY_DEVELOP } from 'contract'
 import { describe, expect, it } from 'vitest'
 import type {
   Beat,
@@ -290,6 +291,7 @@ function project(
     ],
     headSnapshotId: null,
     defaultCraftLevel: 'standard',
+    develop: EMPTY_DEVELOP,
   }
 }
 

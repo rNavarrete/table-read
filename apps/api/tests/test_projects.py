@@ -13,6 +13,7 @@ from sqlalchemy.exc import IntegrityError
 import routes
 from llm.dependency import get_llm_client
 from main import app
+from schemas import DevelopWorkspace
 from storage.models import (
     ChangeSetRow,
     ConsistencyFlagRow,
@@ -436,7 +437,9 @@ def test_create_project_idempotency_replays_after_unique_race(db_session, monkey
     response = client.post("/api/v1/projects", json=NEW_PROJECT_BODY, headers=headers)
 
     assert response.status_code == 201
-    assert response.json() == raced_doc
+    # The response model fills the T13.1 Develop default the raced doc lacks.
+    empty_develop = DevelopWorkspace().model_dump(by_alias=True, mode="json")
+    assert response.json() == {**raced_doc, "develop": empty_develop}
     assert db_session.query(ProjectRow).count() == 1
     assert db_session.query(SnapshotRow).count() == 1
 

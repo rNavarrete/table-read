@@ -7,6 +7,7 @@ import {
   IdeaWizardRoute,
   ImportWizardRoute,
 } from './projects/wizard/NewProjectWizards'
+import { DevelopScreen } from './develop/DevelopScreen'
 import { ReviewScreen } from './review/ReviewScreen'
 import { WriteScreen } from './write/WriteScreen'
 
@@ -27,6 +28,7 @@ function App() {
   } else if (path === '/projects') screen = <DashboardScreen />
   else if (path === '/projects/new/idea') screen = <IdeaWizardRoute />
   else if (path === '/projects/new/import') screen = <ImportWizardRoute />
+  else if (path === '/develop') screen = <DevelopScreen />
   else if (path === '/plan') screen = <PlanScreen />
   else if (path === '/review') screen = <ReviewScreen />
   else if (path === '/ledger') screen = <LedgerScreen />

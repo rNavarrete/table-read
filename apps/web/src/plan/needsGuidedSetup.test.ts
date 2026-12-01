@@ -1,3 +1,4 @@
+import { EMPTY_DEVELOP } from 'contract'
 import { describe, expect, it } from 'vitest'
 import type { Project, Scene } from 'contract'
 import { needsGuidedSetup } from './needsGuidedSetup'
@@ -52,6 +53,7 @@ function project(seasons: Project['seasons']): Project {
     seasons,
     headSnapshotId: 'snap-root',
     defaultCraftLevel: 'standard',
+    develop: EMPTY_DEVELOP,
   }
 }
 

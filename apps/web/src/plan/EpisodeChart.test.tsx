@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { EMPTY_DEVELOP } from 'contract'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ComponentProps } from 'react'
@@ -193,6 +194,7 @@ function model(
     ],
     headSnapshotId: 'snap-root',
     defaultCraftLevel: 'standard',
+    develop: EMPTY_DEVELOP,
   }
   return boardModel(project, episode, flags)
 }

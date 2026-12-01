@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { EMPTY_DEVELOP } from 'contract'
 import {
   act,
   cleanup,
@@ -205,6 +206,7 @@ function project(): Project {
     ],
     headSnapshotId: 'snap-root',
     defaultCraftLevel: 'standard',
+    develop: EMPTY_DEVELOP,
   }
 }
 

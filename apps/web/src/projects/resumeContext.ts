@@ -5,7 +5,7 @@ export interface ResumeContext {
   sceneId?: string
 }
 
-const MODES: readonly Mode[] = ['Write', 'Plan', 'Review', 'Ledger']
+const MODES: readonly Mode[] = ['Develop', 'Write', 'Plan', 'Review', 'Ledger']
 
 function storageKey(projectId: string): string {
   return `tr.resume.v1.${projectId}`

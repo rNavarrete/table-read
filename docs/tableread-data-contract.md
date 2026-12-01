@@ -831,6 +831,8 @@ export const Project = z.object({
   defaultCraftLevel: z
     .enum(['fast', 'standard', 'considered'])
     .default('standard'),
+  /** T13.1 — Develop workspace (§1b). Defaults to empty. */
+  develop: DevelopWorkspace.default(() => DevelopWorkspace.parse({})),
 })
 // Ledger, snapshots, suggestionHistory live in separate stores (design doc §5).
 
@@ -884,6 +886,241 @@ export const PdfExtractResult = z.object({
   warnings: z.array(z.string()),
 })
 ```
+
+## 1b. Develop workspace (T13.1)
+
+Develop is where a story starts, before Plan (build plan Milestone 13). `Project.develop` holds everything the writer gathers there: the spark, people profiles, places and world notes, the vibe (images, references, palettes, sound, tone), the big moments, loose dialogue and the Develop board. It is **writer material, not story structure**:
+
+- **No locks.** Nothing in `develop` has a `locked` flag and no Develop route checks the lock filter (there is nothing to protect; nothing regenerates it).
+- **No consistency scan, no ledger.** Develop edits never run the scan and never touch Ledger facts or flags.
+- **No LLM reads or writes it yet.** Partner notes on Develop pages are deterministic text computed from what is filled in or missing. T13.5 adds real model reads; T13.6 adds image generation; T13.7 turns the board into a proposed Plan Change Set.
+- **Every field defaults**, so a doc saved before T13.1 (no `develop` key) validates unchanged and reads as an empty workspace.
+- **Ids are server-minted** (`{prefix}-{n}`, see §4 Develop). Clients never send ids; `id`/`createdAt` in a request body are ignored.
+
+People are not a separate list of names: a Develop person **is** a `seriesBible` character (`char-*`), and `develop.people` holds a `DevelopProfile` keyed by that `characterId` with the Develop-only depth (want, need, wound, look, arc…). `POST …/develop/people` creates both in one edit.
+
+Verbatim from `packages/contract/src/index.ts` (the package is authoritative):
+
+```ts
+// §1b. Develop workspace (T13.1) — everything a writer gathers before
+// Plan: the spark, people profiles, world, vibe, the big moments, loose
+// dialogue and the Develop board. It is writer material, not story
+// structure: no locks, no consistency scan, and no LLM reads it yet. Every
+// field defaults so pre-existing docs validate unchanged. Item ids are
+// server-minted (`POST /projects/{pid}/develop/{collection}`).
+
+export const DevelopImage = z.object({
+  url: z.string(),
+  // `ai` images are always labeled as AI in the UI (T13.6 adds generation).
+  source: z.enum(['link', 'upload', 'ai']).default('link'),
+  aiModel: z.string().default(''),
+  prompt: z.string().default(''),
+})
+export type DevelopImage = z.infer<typeof DevelopImage>
+
+// One generic row shape for the simple collections. What each field means per
+// collection is listed in data contract §1b.
+export const DevelopEntry = z.object({
+  id: Id,
+  text: z.string(),
+  note: z.string().default(''),
+  label: z.string().default(''),
+  url: z.string().default(''),
+  image: DevelopImage.nullable().default(null),
+  characterIds: z.array(Id).default([]),
+  // Shape moments: an unanswered gap rather than a decided moment.
+  open: z.boolean().default(false),
+  createdAt: z.string().datetime(),
+})
+export type DevelopEntry = z.infer<typeof DevelopEntry>
+
+export const DevelopArcStep = z.object({
+  label: z.string(),
+  text: z.string(),
+})
+export type DevelopArcStep = z.infer<typeof DevelopArcStep>
+
+// Develop-only character depth, keyed by an existing seriesBible character.
+// `guesses` names the fields the partner drafted and the writer hasn't
+// confirmed yet (shown as "Partner's guess").
+export const DevelopProfile = z.object({
+  characterId: Id,
+  role: z.string().default(''),
+  oneLine: z.string().default(''),
+  age: z.string().default(''),
+  occupation: z.string().default(''),
+  home: z.string().default(''),
+  look: z.string().default(''),
+  speech: z.string().default(''),
+  habit: z.string().default(''),
+  want: z.string().default(''),
+  need: z.string().default(''),
+  wound: z.string().default(''),
+  lie: z.string().default(''),
+  ghost: z.string().default(''),
+  secret: z.string().default(''),
+  guesses: z.array(z.string()).default([]),
+  arcStart: z.string().default(''),
+  arcEnd: z.string().default(''),
+  arcSteps: z.array(DevelopArcStep).default([]),
+  portrait: DevelopImage.nullable().default(null),
+  sheet: z.array(DevelopImage).default([]),
+})
+export type DevelopProfile = z.infer<typeof DevelopProfile>
+
+export const DevelopPlace = z.object({
+  id: Id,
+  name: z.string(),
+  slug: z.string().default(''),
+  history: z.string().default(''),
+  rule: z.string().default(''),
+  sound: z.string().default(''),
+  smell: z.string().default(''),
+  light: z.string().default(''),
+  feel: z.string().default(''),
+  characterIds: z.array(Id).default([]),
+  sceneIdeas: z.array(z.string()).default([]),
+  cover: DevelopImage.nullable().default(null),
+  gallery: z.array(DevelopImage).default([]),
+  createdAt: z.string().datetime(),
+})
+export type DevelopPlace = z.infer<typeof DevelopPlace>
+
+export const DevelopSwatch = z.object({
+  hex: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
+  name: z.string().default(''),
+})
+export type DevelopSwatch = z.infer<typeof DevelopSwatch>
+
+export const DevelopPalette = z.object({
+  id: Id,
+  name: z.string(),
+  swatches: z.array(DevelopSwatch).default([]),
+  createdAt: z.string().datetime(),
+})
+export type DevelopPalette = z.infer<typeof DevelopPalette>
+
+export const DevelopToneDial = z.object({
+  left: z.string(),
+  right: z.string(),
+  value: z.number().int().min(0).max(100),
+})
+export type DevelopToneDial = z.infer<typeof DevelopToneDial>
+
+export const DevelopSection = z.enum([
+  'spark',
+  'people',
+  'world',
+  'vibe',
+  'shape',
+  'notebook',
+])
+export type DevelopSection = z.infer<typeof DevelopSection>
+
+// A Develop board card: a pointer to the thing it came from plus a frozen
+// copy of its text, so the card still reads if the source is deleted.
+export const DevelopCard = z.object({
+  id: Id,
+  kind: z.string(),
+  text: z.string(),
+  sourceSection: DevelopSection,
+  sourceId: z.string().nullable().default(null),
+  createdAt: z.string().datetime(),
+})
+export type DevelopCard = z.infer<typeof DevelopCard>
+
+export const DevelopWorkspace = z.object({
+  spark: z
+    .object({
+      logline: z.string().default(''),
+      theme: z.string().default(''),
+      comps: z.array(z.string()).default([]),
+    })
+    .default({ logline: '', theme: '', comps: [] }),
+  ideas: z.array(DevelopEntry).default([]),
+  questions: z.array(DevelopEntry).default([]),
+  people: z.array(DevelopProfile).default([]),
+  places: z.array(DevelopPlace).default([]),
+  setting: z
+    .object({
+      where: z.string().default(''),
+      when: z.string().default(''),
+      clock: z.string().default(''),
+      economy: z.string().default(''),
+    })
+    .default({ where: '', when: '', clock: '', economy: '' }),
+  timeline: z.array(DevelopEntry).default([]),
+  groups: z.array(DevelopEntry).default([]),
+  glossary: z.array(DevelopEntry).default([]),
+  research: z.array(DevelopEntry).default([]),
+  moodboard: z.array(DevelopEntry).default([]),
+  references: z.array(DevelopEntry).default([]),
+  shots: z.array(DevelopEntry).default([]),
+  videos: z.array(DevelopEntry).default([]),
+  palettes: z.array(DevelopPalette).default([]),
+  tracks: z.array(DevelopEntry).default([]),
+  motifs: z.array(DevelopEntry).default([]),
+  tone: z
+    .object({
+      dials: z.array(DevelopToneDial).default([]),
+      words: z.array(z.string()).default([]),
+    })
+    .default({ dials: [], words: [] }),
+  moments: z.array(DevelopEntry).default([]),
+  lines: z.array(DevelopEntry).default([]),
+  cards: z.array(DevelopCard).default([]),
+})
+export type DevelopWorkspace = z.infer<typeof DevelopWorkspace>
+
+// Collections that `POST /projects/{pid}/develop/{collection}` appends to.
+export const DevelopEntryCollection = z.enum([
+  'ideas',
+  'questions',
+  'timeline',
+  'groups',
+  'glossary',
+  'research',
+  'moodboard',
+  'references',
+  'shots',
+  'videos',
+  'tracks',
+  'motifs',
+  'moments',
+  'lines',
+])
+export type DevelopEntryCollection = z.infer<typeof DevelopEntryCollection>
+```
+
+**`DevelopEntry` per collection.** One generic row shape serves the fourteen simple collections. The house rule: `text` = the main words, `note` = a secondary line, `label` = a short tag, `url` = a link, `image` = a picture, `characterIds` = who it involves, `open` = a Shape gap. A dash means the field is unused there (it keeps its default). Pages may show any field they hold; they should not repurpose one.
+
+| Collection   | Id prefix  | Page (tab)         | `text`                                 | `note`                            | `label`                                  | `url`                    | `image`                | `characterIds`        | `open`                     |
+| ------------ | ---------- | ------------------ | -------------------------------------- | --------------------------------- | ---------------------------------------- | ------------------------ | ---------------------- | --------------------- | -------------------------- |
+| `ideas`      | `idea`     | Spark              | The idea                               | Optional elaboration              | –                                        | –                        | –                      | Who it involves       | –                          |
+| `questions`  | `question` | Spark              | The question the writer is chewing on  | A partial answer or thought       | –                                        | –                        | –                      | Who it involves       | –                          |
+| `timeline`   | `time`     | World (Setting)    | What happened                          | Optional detail                   | When (`"1989"`, `"Last spring"`)         | –                        | –                      | Who was there         | –                          |
+| `groups`     | `group`    | World (Groups)     | The group's name                       | What it is, what it wants         | –                                        | –                        | –                      | Members               | –                          |
+| `glossary`   | `term`     | World (Glossary)   | The term                               | What it means here                | –                                        | –                        | –                      | –                     | –                          |
+| `research`   | `research` | World (Research)   | The fact or the question to look up    | What was found                    | –                                        | Source link              | –                      | –                     | –                          |
+| `moodboard`  | `mood`     | Vibe (Moodboard)   | Caption                                | –                                 | Optional tag                             | Where the image came from | The picture           | –                     | –                          |
+| `references` | `ref`      | Vibe (References)  | Title (`"Ozark"`)                      | What the writer takes from it     | Kind and year (`"Series, 2017"`)         | Optional link            | Optional poster/still  | –                     | –                          |
+| `shots`      | `shot`     | Vibe (References)  | What the frame shows                   | Where it is from                  | Optional tag                             | Link to the source       | The frame              | –                     | –                          |
+| `videos`     | `video`    | Vibe (Videos)      | Title                                  | Why it is here                    | Source and length (`"YouTube · 12:04"`)  | The video link           | Optional thumbnail     | –                     | –                          |
+| `tracks`     | `track`    | Vibe (Sound)       | Track title                            | Artist or feel                    | Where it plays in the story (`"Teaser"`) | Streaming link           | –                      | –                     | –                          |
+| `motifs`     | `motif`    | Vibe (Moodboard)   | The motif (`"Ice"`)                    | What it means, where it returns   | –                                        | –                        | –                        | –                     | –                          |
+| `moments`    | `moment`   | Shape              | The moment, or the gap's question      | Optional detail                   | Where it sits (`"Teaser"`, `"Midpoint"`) | –                        | –                      | Who is in it          | `true` = an unanswered gap |
+| `lines`      | `line`     | Notebook           | The line as typed (may start `"DAN: "`) | Context                          | –                                        | –                        | –                      | Who says it           | –                          |
+
+Order is meaningful: rows keep insertion order (pages may show newest first). The Shape page reads `moments` top to bottom as story order; structure overlays (Save the Cat, Story Circle) are computed on the client and not stored.
+
+**The other Develop shapes.**
+
+- `DevelopProfile` — Develop depth for one `seriesBible` character. `role` and `oneLine` head the page; `age`/`occupation`/`home` are Basics; `want`/`need`/`wound`/`lie`/`ghost`/`secret` are Inner life; `look`/`speech`/`habit` feed the Character sheet and Voice tabs; `arcStart`/`arcEnd` plus `arcSteps` (`{label: "Ep 3", text}`) are the Arc tab. `guesses` lists field names (`"need"`, `"ghost"`) the partner drafted and the writer has not confirmed; confirming removes the name. `portrait` and `sheet` hold images (`sheet` is the four-view character sheet). Relationships stay in `seriesBible.relationships`.
+- `DevelopPlace` — `name`, `slug` (a scene-heading line, `"INT. BAR - HARBOR FRONT"`), `history`, `rule` (the rule people live by there; rules are where scenes come from), the four senses `sound`/`smell`/`light`/`feel`, `characterIds` (who you find here), `sceneIdeas` (plain strings), `cover` and `gallery` images.
+- `DevelopPalette` — a named set of `swatches` (`{hex: "#RRGGBB", name}`). Swatch hexes are the writer's data and may be painted with inline style; they are not UI tokens.
+- `DevelopImage` — `url` plus provenance: `link` (pasted by the writer), `upload` (T13.6) or `ai` (T13.6; `aiModel` and `prompt` record how it was made). AI images are always labeled AI and private by default. No generation or upload route exists yet: until T13.6 the only way in is a pasted link.
+- `DevelopCard` — a Develop board card: a pointer (`sourceSection`, `sourceId`) plus a frozen copy of the source's words in `text`, so the card still reads after its source is edited or deleted. `kind` is a short free-text tag shown on the card (`"Idea"`, `"Scene"`, `"Dialogue"`, `"Reference"`, `"Open question"`, `"Arc"`…). `sourceId` is the source row's id when there is one; one card per `sourceId` (the server de-dupes).
+- `spark`, `setting`, `tone` — singletons edited with `PATCH …/develop/{name}`. `tone.dials` are `{left, right, value 0–100}` sliders (`value` near 0 leans `left`); `tone.words` and `spark.comps` are short strings.
 
 ## 2. Generation / Review types
 
@@ -1632,6 +1869,19 @@ Defined transactions:
 - `POST /projects/{pid}/characters/{cid}/merge-into/{targetId}` → `{project, ledger}` — atomic, one snapshot: the target absorbs the source's `aliases` plus the source's own `name` as a new alias; every characterId reference is rewritten from source to target — ledger fact `knownBy`, relationship `between`, scene `motivations[].characterId`, season `characterArcs[].characterId`, episode storyline `characterIds`, and episode `characterArcs[].characterId` (T10.6; when both characters had an episode arc, the first in the list is kept) — deduping the set-shaped fields so the rewrite never produces a duplicate id; a relationship the merge collapses into a self-pair (source and target were directly related) is dropped; the source character is removed. Merging a character into itself → 400 `VALIDATION`. Either side locked, or either id unknown, is rejected before any mutation (409 `LOCKED_OBJECT` / 404 `NOT_FOUND`).
 - `DELETE /projects/{pid}/characters/{cid}` → 204 — deletes a character with zero remaining references. Any ledger-fact `knownBy` or relationship `between` reference remaining → 409 `VALIDATION` with `details: {facts, relationships}` counts, nothing mutated. A locked character → 409 `LOCKED_OBJECT`.
 
+**Develop (T13.1, §1b)**
+
+Every Develop write returns the whole updated `Project` (the client replaces its copy), is **one snapshot** through the standard transaction (§3; undoable like any direct edit; `instruction` is `"Develop: add to {collection}"`, `"Develop: edit {collection}"`, `"Develop: remove from {collection}"`, `"Develop: add person"`, `"Develop: edit person"` or `"Develop: edit {name}"`), accepts an optional `If-Match: <headSnapshotId>` (stale → 409 `CONFLICT_STALE_HEAD`, nothing saved), and never checks locks (Develop has none), never runs the consistency scan, never touches the ledger, and never calls the model. An unknown `pid` is 404 `NOT_FOUND`. A body that fails `DevelopWorkspace` validation is 400 `VALIDATION` and saves nothing. Clients never send ids: `id` and `createdAt` in a body are ignored.
+
+- `POST /projects/{pid}/develop/people` `{name, profile?}` → 201 `Project` — creates a `seriesBible` character **and** its `DevelopProfile` in one edit. The character id is `char-{first-name}` (the first word of `name`, lowercased, non-alphanumerics → `-`), suffixed `-2`, `-3`… on a clash (`"Sal Moretti"` → `char-sal`, a second `"Sal"` → `char-sal-2`). The character's other text fields start empty; `profile` is a partial `DevelopProfile` (its `characterId` is set by the server). A blank `name` → 400 `VALIDATION`.
+- `PATCH /projects/{pid}/develop/people/{cid}` `Partial<DevelopProfile>` → `Project` — shallow-merges into that character's profile, creating the profile on first edit for an existing character. `characterId` in the body is ignored. A `cid` that is not a `seriesBible` character → 404 `NOT_FOUND`.
+- `PATCH /projects/{pid}/develop/{name}` `Partial<spark | setting | tone>` → `Project` — `name` is `spark`, `setting` or `tone`; shallow-merges the fields and validates the whole workspace. Any other `name` (including a collection name) → 404 `NOT_FOUND`.
+- `POST /projects/{pid}/develop/{collection}` `{…fields}` → 201 `Project` — appends one row. `collection` is a `DevelopEntryCollection` (fields: a `DevelopEntry` without `id`/`createdAt`) or one of `places` (`DevelopPlace`), `palettes` (`DevelopPalette`), `cards` (`DevelopCard`); anything else → 404 `NOT_FOUND`. The server mints `id = {prefix}-{n}`, `n` = one past the highest numeric suffix in that collection (numbers below the highest are never reused; deleting the highest row frees its number), and stamps `createdAt` (UTC, `Z`). Prefixes: `ideas` → `idea`, `questions` → `question`, `timeline` → `time`, `groups` → `group`, `glossary` → `term`, `research` → `research`, `moodboard` → `mood`, `references` → `ref`, `shots` → `shot`, `videos` → `video`, `tracks` → `track`, `motifs` → `motif`, `moments` → `moment`, `lines` → `line`, `places` → `place`, `palettes` → `palette`, `cards` → `card`. **Card de-dupe:** posting a card whose non-null `sourceId` is already on the board adds nothing and returns the project as it is (the request still records a snapshot); un-carding is a `DELETE`.
+- `PATCH /projects/{pid}/develop/{collection}/{id}` `{…fields}` → `Project` — shallow-merges into one row and re-validates it; `id` and `createdAt` are kept. Unknown `id` → 404 `NOT_FOUND`.
+- `DELETE /projects/{pid}/develop/{collection}/{id}` → 200 `Project` — removes one row. Board cards made from it stay, with their frozen `text`. Unknown `id` → 404 `NOT_FOUND`.
+
+There are no Develop locks, no Develop GET (read it from `GET /projects/{pid}`), and no generation or upload routes yet (T13.5–T13.7).
+
 **Supersede resolution semantics (atomic — one transaction each):**
 
 - `confirm` on a `pending_review` fact with `supersedes: null` → fact becomes `active` / `writer_confirmed`.
@@ -1648,7 +1898,7 @@ Defined transactions:
 
 **Error shape (all endpoints):** `{error: {code, message, details?}}`. Codes: `LOCKED_OBJECT`, `SCHEMA_INVALID_LLM` (after retry), `NOT_FOUND`, `VALIDATION`, `LLM_UNAVAILABLE`, `UNAVAILABLE`, `PREVIEW_STALE`, `CONFLICT_STALE_PROPOSAL`, `CONFLICT_STALE_HEAD`, `IDEMPOTENCY_CONFLICT`, `STRUCTURE_CHECK_NOT_READY` (409: the episode has no beats to check), `CRAFT_CHECK_NOT_READY` (409: the episode has no beats to check for craft notes).
 
-**Optimistic concurrency:** every project-mutating write (PATCH, accept, ledger confirm/reject/edit/batch, flag dismiss, import, undo, restore, Change Set apply) goes through an atomic compare-and-swap on `projects.head_snapshot_id` (`UPDATE … WHERE head_snapshot_id = :expected`). Clients SHOULD send `If-Match: <headSnapshotId>` on those mutations; when present and stale, the server returns 409 `CONFLICT_STALE_HEAD` and persists nothing. When omitted, the server still CAS-guards against the head observed at read time so two concurrent writers that both loaded H cannot both commit children of H. Change Set apply additionally rejects when `preview.basedOnSnapshotId` ≠ current head (`PREVIEW_STALE` — re-preview required) before the CAS.
+**Optimistic concurrency:** every project-mutating write (PATCH, accept, ledger confirm/reject/edit/batch, flag dismiss, import, undo, restore, Change Set apply, Develop edits) goes through an atomic compare-and-swap on `projects.head_snapshot_id` (`UPDATE … WHERE head_snapshot_id = :expected`). Clients SHOULD send `If-Match: <headSnapshotId>` on those mutations; when present and stale, the server returns 409 `CONFLICT_STALE_HEAD` and persists nothing. When omitted, the server still CAS-guards against the head observed at read time so two concurrent writers that both loaded H cannot both commit children of H. Change Set apply additionally rejects when `preview.basedOnSnapshotId` ≠ current head (`PREVIEW_STALE` — re-preview required) before the CAS.
 
 ## 5. Pydantic mirror rules
 
