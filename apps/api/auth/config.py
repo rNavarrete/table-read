@@ -89,6 +89,11 @@ def check_hosted_config() -> None:
         master_key()
     except MasterKeyMissing:
         missing.append(f"{ENCRYPTION_KEY_VAR} (32 bytes, base64 or hex)")
+    # Google sign-in is optional, but half a client is a mistake.
+    google_vars = ("GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET")
+    google_set = [name for name in google_vars if os.environ.get(name, "").strip()]
+    if len(google_set) == 1:
+        missing.append(next(name for name in google_vars if name not in google_set))
     if missing:
         raise RuntimeError(
             "TABLEREAD_MODE=hosted needs " + ", ".join(missing) + " to be set"

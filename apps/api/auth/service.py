@@ -12,13 +12,13 @@ import re
 import secrets
 import uuid
 from dataclasses import dataclass
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from auth import config
-from storage.models import LoginTokenRow, SessionRow, UserRow, _utcnow
+from storage.models import LoginTokenRow, SessionRow, UserIdentityRow, UserRow, _utcnow
 
 # Deliberately loose: one @, something on each side, a dot in the domain.
 # The email itself is the real check.
@@ -150,13 +150,22 @@ def verify_link(db: Session, token: str) -> NewSession:
         raise LinkExpired()
     email = db.get(LoginTokenRow, token_hash).user_email
 
+    user = _user_for_email(db, email, now)
+    return _start_session(db, user, now)
+
+
+def _user_for_email(db: Session, email: str, now: datetime) -> UserRow:
     user = db.scalar(select(UserRow).where(UserRow.email == email))
     if user is None:
         # Open sign-up (owner decision 2).
         user = UserRow(id=f"user-{uuid.uuid4().hex}", email=email, created_at=now)
         db.add(user)
-    user.last_sign_in_at = now
+        db.flush()
+    return user
 
+
+def _start_session(db: Session, user: UserRow, now: datetime) -> NewSession:
+    user.last_sign_in_at = now
     session_token = new_token()
     db.add(
         SessionRow(
@@ -169,6 +178,49 @@ def verify_link(db: Session, token: str) -> NewSession:
     )
     db.commit()
     return NewSession(user=SignedInUser(id=user.id, email=user.email), token=session_token)
+
+
+class UnverifiedEmail(Exception):
+    """The provider hasn't verified the address, so it can't name an account."""
+
+
+def sign_in_with_identity(
+    db: Session, *, provider: str, subject: str, email: str, email_verified: bool
+) -> NewSession:
+    """Sign in with another provider's identity (Google).
+
+    A known identity signs in to its writer, whatever address the provider
+    now reports. A new one joins the account with the same address, or
+    starts one (open sign-up), but only when the provider says it verified
+    that address: otherwise anyone could claim an account by typing its
+    email into a provider that doesn't check."""
+    now = _utcnow()
+    identity = db.scalar(
+        select(UserIdentityRow).where(
+            UserIdentityRow.provider == provider, UserIdentityRow.subject == subject
+        )
+    )
+    if identity is not None:
+        user = db.get(UserRow, identity.user_id)
+    else:
+        user = None
+    if user is None:
+        if not email_verified:
+            raise UnverifiedEmail()
+        user = _user_for_email(db, normalize_email(email), now)
+        if identity is None:
+            identity = UserIdentityRow(
+                id=f"identity-{uuid.uuid4().hex}",
+                user_id=user.id,
+                provider=provider,
+                subject=subject,
+                created_at=now,
+            )
+            db.add(identity)
+        else:
+            identity.user_id = user.id
+    identity.last_sign_in_at = now
+    return _start_session(db, user, now)
 
 
 def check_session(db: Session, token: str | None) -> SessionCheck | None:
@@ -212,11 +264,13 @@ __all__ = [
     "SessionCheck",
     "SignedInUser",
     "Throttled",
+    "UnverifiedEmail",
     "check_session",
     "create_login_link",
     "end_session",
     "hash_token",
     "normalize_email",
     "peek_link",
+    "sign_in_with_identity",
     "verify_link",
 ]

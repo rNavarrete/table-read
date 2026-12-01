@@ -9,7 +9,13 @@ from sqlalchemy import delete
 
 from auth import email as auth_email
 from storage.db import Base, SessionLocal, engine
-from storage.models import ApiKeyRow, LoginTokenRow, SessionRow, UserRow
+from storage.models import (
+    ApiKeyRow,
+    LoginTokenRow,
+    SessionRow,
+    UserIdentityRow,
+    UserRow,
+)
 
 ORIGIN = "https://app.example.test"
 # 32 bytes, base64: the host secret writers' keys are encrypted under.
@@ -21,6 +27,7 @@ def clear_accounts() -> None:
     Base.metadata.create_all(bind=engine)
     with SessionLocal() as db:
         db.execute(delete(ApiKeyRow))
+        db.execute(delete(UserIdentityRow))
         db.execute(delete(SessionRow))
         db.execute(delete(LoginTokenRow))
         db.execute(delete(UserRow))

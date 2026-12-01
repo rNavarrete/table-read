@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
-from sqlalchemy import JSON, ForeignKey
+from sqlalchemy import JSON, ForeignKey, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from storage.db import Base
@@ -315,6 +315,24 @@ class SessionRow(Base):
     created_at: Mapped[datetime] = mapped_column(default=_utcnow)
     expires_at: Mapped[datetime]
     last_seen_at: Mapped[datetime] = mapped_column(default=_utcnow)
+
+
+class UserIdentityRow(Base):
+    """A sign-in identity from another provider (Google), tied to one writer.
+
+    The provider's stable id (`subject`, Google's `sub`) decides the account,
+    not the email, so a writer who changes their Gmail address keeps theirs.
+    No provider token is stored."""
+
+    __tablename__ = "user_identities"
+    __table_args__ = (UniqueConstraint("provider", "subject"),)
+
+    id: Mapped[str] = mapped_column(primary_key=True)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
+    provider: Mapped[str]
+    subject: Mapped[str]
+    created_at: Mapped[datetime] = mapped_column(default=_utcnow)
+    last_sign_in_at: Mapped[datetime | None] = mapped_column(default=None)
 
 
 class ApiKeyRow(Base):

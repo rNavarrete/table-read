@@ -21,4 +21,7 @@ export function SignInLayout({ children }: { children: ReactNode }) {
 export const primaryButton =
   'w-full rounded-chip bg-tr-coral px-4 py-2.5 text-13 font-medium text-tr-surface-raised transition hover:bg-tr-coral-hover disabled:opacity-60 motion-reduce:transition-none'
 
+export const secondaryButton =
+  'block w-full rounded-chip border border-tr-border bg-tr-surface-raised px-4 py-2.5 text-center text-13 font-medium text-tr-text-primary transition hover:border-tr-sky motion-reduce:transition-none'
+
 export const LINK_EXPIRED = 'That link has expired — send a new one.'

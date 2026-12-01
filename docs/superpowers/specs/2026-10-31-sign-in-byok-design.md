@@ -20,7 +20,7 @@ Table Read today is a single-user local app: no users, every project visible to 
 
 ## Non-goals
 
-- Google / OAuth sign-in, passwords, two-factor, changing your email. _(call: magic links first; Google is the likely second method)_
+- Google / OAuth sign-in, passwords, two-factor, changing your email. _(call: magic links first; Google is the likely second method)_ **Update 2026-12-01:** Google sign-in is now T12.6 (owner request), built on this design's users and sessions; see the build plan.
 - Teams, sharing, collaboration (design doc §8: v2/v3).
 - Billing, "Table Read credits", paying for writers' usage.
 - Deployment and hosting (Fly, a domain for the app, backups, Postgres). A separate milestone; this design only requires what any host provides (HTTPS, environment secrets, one persistent disk).
