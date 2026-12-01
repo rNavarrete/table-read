@@ -786,6 +786,177 @@ class LedgerFact(_Base):
     known_by_as_of: list[Id] | None = None
 
 
+# ─────────────────────────────────────────────────────────────────────────
+# §1b. Develop workspace (T13.1) — mirrors index.ts §1b
+# ─────────────────────────────────────────────────────────────────────────
+
+
+class DevelopImageSource(StrEnum):
+    link = "link"
+    upload = "upload"
+    ai = "ai"
+
+
+class DevelopImage(_Base):
+    url: str
+    source: DevelopImageSource = DevelopImageSource.link
+    ai_model: str = ""
+    prompt: str = ""
+
+
+class DevelopEntry(_Base):
+    id: Id
+    text: str
+    note: str = ""
+    label: str = ""
+    url: str = ""
+    image: DevelopImage | None = None
+    character_ids: list[Id] = []
+    open: bool = False
+    created_at: str
+
+
+class DevelopArcStep(_Base):
+    label: str
+    text: str
+
+
+class DevelopProfile(_Base):
+    character_id: Id
+    role: str = ""
+    one_line: str = ""
+    age: str = ""
+    occupation: str = ""
+    home: str = ""
+    look: str = ""
+    speech: str = ""
+    habit: str = ""
+    want: str = ""
+    need: str = ""
+    wound: str = ""
+    lie: str = ""
+    ghost: str = ""
+    secret: str = ""
+    guesses: list[str] = []
+    arc_start: str = ""
+    arc_end: str = ""
+    arc_steps: list[DevelopArcStep] = []
+    portrait: DevelopImage | None = None
+    sheet: list[DevelopImage] = []
+
+
+class DevelopPlace(_Base):
+    id: Id
+    name: str
+    slug: str = ""
+    history: str = ""
+    rule: str = ""
+    sound: str = ""
+    smell: str = ""
+    light: str = ""
+    feel: str = ""
+    character_ids: list[Id] = []
+    scene_ideas: list[str] = []
+    cover: DevelopImage | None = None
+    gallery: list[DevelopImage] = []
+    created_at: str
+
+
+class DevelopSwatch(_Base):
+    hex: Annotated[str, StringConstraints(pattern=r"^#[0-9A-Fa-f]{6}$")]
+    name: str = ""
+
+
+class DevelopPalette(_Base):
+    id: Id
+    name: str
+    swatches: list[DevelopSwatch] = []
+    created_at: str
+
+
+class DevelopToneDial(_Base):
+    left: str
+    right: str
+    value: int = Field(ge=0, le=100)
+
+
+class DevelopSection(StrEnum):
+    spark = "spark"
+    people = "people"
+    world = "world"
+    vibe = "vibe"
+    shape = "shape"
+    notebook = "notebook"
+
+
+class DevelopCard(_Base):
+    id: Id
+    kind: str
+    text: str
+    source_section: DevelopSection
+    source_id: str | None = None
+    created_at: str
+
+
+class DevelopSpark(_Base):
+    logline: str = ""
+    theme: str = ""
+    comps: list[str] = []
+
+
+class DevelopSetting(_Base):
+    where: str = ""
+    when: str = ""
+    clock: str = ""
+    economy: str = ""
+
+
+class DevelopTone(_Base):
+    dials: list[DevelopToneDial] = []
+    words: list[str] = []
+
+
+class DevelopWorkspace(_Base):
+    spark: DevelopSpark = DevelopSpark()
+    ideas: list[DevelopEntry] = []
+    questions: list[DevelopEntry] = []
+    people: list[DevelopProfile] = []
+    places: list[DevelopPlace] = []
+    setting: DevelopSetting = DevelopSetting()
+    timeline: list[DevelopEntry] = []
+    groups: list[DevelopEntry] = []
+    glossary: list[DevelopEntry] = []
+    research: list[DevelopEntry] = []
+    moodboard: list[DevelopEntry] = []
+    references: list[DevelopEntry] = []
+    shots: list[DevelopEntry] = []
+    videos: list[DevelopEntry] = []
+    palettes: list[DevelopPalette] = []
+    tracks: list[DevelopEntry] = []
+    motifs: list[DevelopEntry] = []
+    tone: DevelopTone = DevelopTone()
+    moments: list[DevelopEntry] = []
+    lines: list[DevelopEntry] = []
+    cards: list[DevelopCard] = []
+
+
+class DevelopEntryCollection(StrEnum):
+    ideas = "ideas"
+    questions = "questions"
+    timeline = "timeline"
+    groups = "groups"
+    glossary = "glossary"
+    research = "research"
+    moodboard = "moodboard"
+    references = "references"
+    shots = "shots"
+    videos = "videos"
+    tracks = "tracks"
+    motifs = "motifs"
+    moments = "moments"
+    lines = "lines"
+
+
 class CraftLevel(StrEnum):
     fast = "fast"
     standard = "standard"
@@ -802,6 +973,8 @@ class Project(_Base):
     seasons: list[Season]
     head_snapshot_id: Id | None
     default_craft_level: CraftLevel = CraftLevel.standard
+    # T13.1 — Develop workspace (§1b). Defaults to empty.
+    develop: DevelopWorkspace = DevelopWorkspace()
 
 
 # Ledger, snapshots, suggestionHistory live in separate stores (design doc §5).

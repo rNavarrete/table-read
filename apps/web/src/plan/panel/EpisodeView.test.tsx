@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { EMPTY_DEVELOP } from 'contract'
 import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -289,6 +290,7 @@ function project(ep: Episode): Project {
     ],
     headSnapshotId: 'snap-root',
     defaultCraftLevel: 'standard',
+    develop: EMPTY_DEVELOP,
   }
 }
 

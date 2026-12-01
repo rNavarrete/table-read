@@ -2,6 +2,7 @@ import type { Mode } from '../shell/ModeSwitcher'
 import { loadResume } from './resumeContext'
 
 const MODE_PATHS: Record<Mode, string> = {
+  Develop: '/develop',
   Write: '/',
   Plan: '/plan',
   Review: '/review',

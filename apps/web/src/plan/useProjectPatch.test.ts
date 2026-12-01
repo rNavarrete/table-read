@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { EMPTY_DEVELOP } from 'contract'
 import { act, renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Project } from 'contract'
@@ -36,6 +37,7 @@ function project(title: string): Project {
     seasons: [],
     headSnapshotId: 'snap-root',
     defaultCraftLevel: 'standard',
+    develop: EMPTY_DEVELOP,
   }
 }
 

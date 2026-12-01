@@ -147,6 +147,12 @@ The app opens on a **project dashboard** at `/projects` (the "Story Launcher"), 
 
 **Deletion is a permanent purge, not a fiction.** A project's overflow menu offers Rename, Export Fountain, and **Permanently delete**; delete requires typing the project's exact title, then removes every project-scoped store (there is no Trash or archive to imply recoverability). A failed purge leaves the project in place and reports the error.
 
+### 4.2b Develop (before Plan)
+
+**Develop** is a fifth mode that comes first in the switcher: it is where a story starts, before there is a plan (owner decision 2026-11-30, from the approved mock). It answers "what is this story made of?" A calm, numbered notebook (01 Spark, 02 People, 03 World, 04 Vibe, 05 Shape, then Notebook and Board) holds the writer's raw material: the logline and theme, people in depth, places and their rules, references and tone, the big moments with open gaps as questions, and loose lines. Anything worth keeping goes on the **Board** with Add to board, and the board is what travels to Plan (T13.7, as a proposed Change Set through Review, so nothing lands without consent and locks still hold).
+
+Develop material is writer material, not story structure: no locks, no consistency scan, no ledger, and in its first release no model call (the partner's notes are computed from what is filled in or missing; image generation is designed but switched off). See data contract §1b and §4 "Develop", UI spec §3a, build plan Milestone 13 and test plan "Develop".
+
 ### 4.3 Write mode
 
 The **script canvas is the hero**: a formatted teleplay page on a warm ivory surface for the **whole episode** (scenes stacked, continuously scrollable), with a left **scene outline** for jump navigation and an **active scene** that owns generation. Beats stay subtly delimited; maximum breathing room. Structural board work (reorder, acts, locks UI) stays in Plan — the outline is navigate-only.

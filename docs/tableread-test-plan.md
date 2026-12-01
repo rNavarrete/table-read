@@ -78,6 +78,24 @@ Three layers: conventional tests (deterministic, mock LLM), contract checks, and
 
 **Import cost (T11.1–T11.4; design `docs/superpowers/specs/2026-10-30-import-cost-design.md`):** pytest — per-call pricing for every pinned model, both cache-write tiers and Haiku's long-prompt tier, unknown models left unpriced; the per-run meter sums concurrent calls including prewarms, retries and failed calls with usage; progress events carry `spentUsd`; the receipt is stored; the spending limit pauses before a unit that would cross it, resumes with a raised limit without re-spending finished units, and creates no project or snapshot while paused; requests carry 5-minute cache control; logs carry numbers only. Vitest — the estimate's calibration band around measured imports, the "about / at most" copy and demo mode, the live meter, the receipt, the paused state and its actions. E2E — pause and continue on the mock.
 
+**Sign-in and your own key (T12.1–T12.5; design `docs/superpowers/specs/2026-10-31-sign-in-byok-design.md`):** hosted-mode pytest runs with `TABLEREAD_MODE=hosted` and two seeded writers. It covers:
+- sign-in links: single use, expiry, button confirmation, no enumeration, throttling;
+- sessions and the Origin check;
+- the route-coverage test, and writer-to-writer isolation across every route family;
+- scoped idempotency and purge;
+- key encryption: never in responses, logs or plain-text storage, and fail-closed;
+- per-writer clients: the operator key is never used in hosted mode, and the stop signal works;
+- the four new error codes and the per-key limiter;
+- account deletion.
+
+Every existing test runs unchanged in local mode. Vitest covers sign-in, the avatar menu, Settings key states, the read-only gate and deletion. A hosted Playwright project signs in through the dev link, adds a key, imports, and checks that a second writer can't see the first writer's project.
+
+**Develop (T13.1–T13.4; data contract §1b and §4 Develop, UI spec §3a):** no model, no locks, no scan, so every layer runs on the PR path.
+
+- **pytest (`apps/api/tests/test_develop.py`):** a doc without `develop` loads as an empty workspace; `POST …/develop/{collection}` mints `{prefix}-{n}` past the highest suffix and ignores a client `id`; `createdAt` ends in `Z`; exactly one snapshot per add, edit, delete, person add and singleton edit; `PATCH` keeps `id` and `createdAt`; a deleted source leaves its board card with its frozen text; a second card with the same `sourceId` adds nothing; an invalid item (a palette swatch that is not `#RRGGBB`, a tone dial over 100) is 400 `VALIDATION` with no snapshot; an unknown collection, item id, singleton or character is 404 `NOT_FOUND`; a stale `If-Match` is 409 `CONFLICT_STALE_HEAD`; `POST …/develop/people` creates `char-{first-name}` plus its profile and suffixes `-2` on a clash; `PATCH …/develop/people/{cid}` upserts the profile; the doc stays a valid `Project` after any Develop edit; the committed fixture's `develop` validates on both sides (`check_contract`).
+- **Vitest (one `XSection.test.tsx` beside each section in `apps/web/src/develop/sections/`, helpers in `develop/testUtils.tsx`):** each section renders from `makeProject(...)` and from an empty workspace (its empty state); adding calls `add` (or `addPerson` / `updateProfile` / `setSingleton`) with the right collection and fields; Add to board calls `toggleCard` with kind, text, section and source id, and reads "✓ On board" when a card exists; sub-tabs call `setTab`; opening a person or place calls `go` with its id; an item whose id `isNew` gets the amber-soft row and the NEW badge; the partner note's deterministic text follows what is filled in or missing; image panels show Generate disabled with its note (T13.6). Shell: sidebar counts and numbers, `aria-current`, the URL round-trip in `developNav`, the Board count turning amber with a new card.
+- **E2E (`apps/web/e2e/develop.spec.ts`, real api + seeded fixture):** open Develop for "The Long Pour" and see the Overview title; go to Spark, add an idea and see it highlighted as New; Add to board turns it "✓ On board"; People → Marta → Character sheet shows Generate disabled; Board shows the new card; at 390px the page has no horizontal scroll. It adds rows to the shared seeded DB, which no other spec reads.
+
 ## 2. Contract checks (CI, every PR)
 
 - `check_contract.py`: Zod ↔ Pydantic JSON Schema diff = empty — including the §2a LLM operation schemas (`BlastRadius`, `RegeneratedElements`, `LedgerExtraction`, `InstructionSuggestions`, `InferredActBreaks`, `SegmentedScene`, `ConsistencyScan`); generated strict tool schemas match committed `config/tool_schemas/`; grep gate: no `z.object`/Pydantic model definitions for op outputs outside `packages/contract` / `schemas.py`.

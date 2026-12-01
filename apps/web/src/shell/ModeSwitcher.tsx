@@ -1,6 +1,6 @@
 import { isModeBuilt, navigateToMode } from './modeNavigation'
 
-export type Mode = 'Write' | 'Plan' | 'Review' | 'Ledger'
+export type Mode = 'Develop' | 'Write' | 'Plan' | 'Review' | 'Ledger'
 
 export interface ModeSwitcherProps {
   active: Mode
@@ -11,7 +11,8 @@ export interface ModeSwitcherProps {
   hasDraftChangeSet?: boolean
 }
 
-const MODES: Mode[] = ['Write', 'Plan', 'Review', 'Ledger']
+// Develop (T13.2) comes first: it is where a story starts, before Plan.
+const MODES: Mode[] = ['Develop', 'Write', 'Plan', 'Review', 'Ledger']
 
 /**
  * Mode tabs (UI spec §3): freestanding pills. Active = soft selected surface

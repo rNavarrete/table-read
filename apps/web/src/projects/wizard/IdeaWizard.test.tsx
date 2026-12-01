@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { EMPTY_DEVELOP } from 'contract'
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ProjectCreateRequest } from 'contract'
@@ -64,6 +65,7 @@ describe('IdeaWizard', () => {
       seasons: [],
       headSnapshotId: 'snap-created',
       defaultCraftLevel: 'standard',
+      develop: EMPTY_DEVELOP,
     })
 
     render(<IdeaWizard />)
@@ -161,6 +163,7 @@ describe('IdeaWizard', () => {
       seasons: [],
       headSnapshotId: 'snap-saved',
       defaultCraftLevel: 'standard',
+      develop: EMPTY_DEVELOP,
     })
     const { original } = stubLocationAssign()
 
