@@ -44,6 +44,15 @@ function route(url: string, init?: RequestInit): Promise<Response> {
   if (url === '/api/v1/me') return Promise.resolve(json(200, hostedMe))
   if (url === '/api/v1/account/api-key' && !init?.method)
     return Promise.resolve(json(200, keyState))
+  if (url === '/api/v1/account/sign-in')
+    return Promise.resolve(
+      json(200, {
+        email: 'writer@example.com',
+        googleAvailable: false,
+        googleLinked: false,
+        sessionCount: 1,
+      }),
+    )
   return Promise.resolve(json(500, {}))
 }
 

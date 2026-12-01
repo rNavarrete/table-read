@@ -157,7 +157,7 @@ def test_callback_signs_in_a_new_writer_and_asks_for_a_key(real_google):
 
     assert res.status_code == 303
     assert res.headers["location"] == (
-        "/settings?needsKey=1&next=%2Fprojects%2Fproj-1"
+        "/account?needsKey=1&next=%2Fprojects%2Fproj-1"
     )
     assert seen == [
         {

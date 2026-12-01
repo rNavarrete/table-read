@@ -15,29 +15,40 @@ from auth.deps import current_user
 from auth.email import EmailUnavailable, dev_last_link, send_sign_in_link
 from auth.gate import session_cookie_header
 from auth.service import (
+    IdentityTaken,
     InvalidEmail,
     LinkExpired,
     SignedInUser,
     Throttled,
     UnverifiedEmail,
+    check_session,
     create_login_link,
+    end_all_sessions,
     end_session,
+    has_identity,
+    link_identity,
     normalize_email,
     peek_link,
+    session_count,
+    set_display_name,
     sign_in_with_identity,
+    unlink_identity,
     verify_link,
 )
 from errors import ApiError
 from schemas import (
+    AccountSignIn,
     ApiKeySaveRequest,
     ApiKeyState,
     Me,
+    ProfileUpdateRequest,
     SignInLinkPeek,
     SignInLinkRequest,
     SignInMethods,
     SignInTokenRequest,
 )
 from storage.db import get_session
+from storage.models import UserRow
 
 auth_router = APIRouter(prefix="/api/v1/auth", tags=["auth"])
 me_router = APIRouter(prefix="/api/v1", tags=["auth"])
@@ -49,7 +60,9 @@ _LINK_EXPIRED = "That link has expired — send a new one."
 def _me(user: SignedInUser, session: Session) -> Me:
     from llm.dependency import describe_client_mode
 
-    row = keys.key_row(session, user.id) if config.is_hosted() else None
+    hosted = config.is_hosted()
+    row = keys.key_row(session, user.id) if hosted else None
+    account = session.get(UserRow, user.id) if hosted else None
     return Me(
         mode=config.app_mode(),
         email=user.email,
@@ -57,6 +70,8 @@ def _me(user: SignedInUser, session: Session) -> Me:
         has_api_key=row is not None and row.status != keys.KeyStatus.invalid,
         key_hint=row.key_hint if row is not None else None,
         llm_mode=describe_client_mode(),
+        display_name=account.display_name if account else None,
+        avatar_url=account.avatar_url if account else None,
     )
 
 
@@ -155,9 +170,12 @@ def _back_to_sign_in(next_path: str) -> RedirectResponse:
 
 
 @auth_router.get("/google/start", include_in_schema=False)
-def google_start(next: str | None = Query(default=None)) -> RedirectResponse:
+def google_start(
+    next: str | None = Query(default=None), link: bool = Query(default=False)
+) -> RedirectResponse:
+    """`link=1`: a signed-in writer adding Google on the Account page."""
     _google_only()
-    flow = google.new_flow(next)
+    flow = google.new_flow(next, link=link)
     response = RedirectResponse(google.authorize_url(flow), status_code=303)
     response.headers.append("set-cookie", google.flow_cookie_header(flow))
     return response
@@ -184,6 +202,8 @@ def google_callback(
         or not secrets.compare_digest(state, flow.state)
     ):
         return _back_to_sign_in(flow.next_path)
+    if flow.link:
+        return _finish_link(request, session, code, flow)
     try:
         identity = google.exchange_code(code, flow)
         new_session = sign_in_with_identity(
@@ -192,17 +212,50 @@ def google_callback(
             subject=identity.subject,
             email=identity.email,
             email_verified=identity.email_verified,
+            name=identity.name,
+            picture=identity.picture,
         )
     except (google.GoogleSignInFailed, UnverifiedEmail, InvalidEmail):
         return _back_to_sign_in(flow.next_path)
 
     target = flow.next_path
     if not keys.has_working_key(session, new_session.user.id):
-        target = f"/settings?needsKey=1&next={quote(target, safe='')}"
+        target = f"/account?needsKey=1&next={quote(target, safe='')}"
     response = RedirectResponse(target, status_code=303)
     response.headers.append("set-cookie", session_cookie_header(new_session.token))
     response.headers.append("set-cookie", google.flow_cookie_header(None))
     return response
+
+
+def _finish_link(
+    request: Request, session: Session, code: str, flow: google.Flow
+) -> RedirectResponse:
+    """Add Google to the signed-in writer. The session cookie, not Google's
+    address, says whose account this is."""
+
+    def back(outcome: str) -> RedirectResponse:
+        response = RedirectResponse(f"/account?google={outcome}", status_code=303)
+        response.headers.append("set-cookie", google.flow_cookie_header(None))
+        return response
+
+    signed_in = check_session(session, request.cookies.get(config.SESSION_COOKIE))
+    if signed_in is None:
+        return _back_to_sign_in("/account")
+    try:
+        identity = google.exchange_code(code, flow)
+        link_identity(
+            session,
+            signed_in.user.id,
+            provider=google.PROVIDER,
+            subject=identity.subject,
+            name=identity.name,
+            picture=identity.picture,
+        )
+    except google.GoogleSignInFailed:
+        return back("failed")
+    except IdentityTaken:
+        return back("taken")
+    return back("linked")
 
 
 @auth_router.get("/google/dev-authorize", include_in_schema=False)
@@ -294,3 +347,55 @@ def remove_api_key(
     _hosted_only()
     keys.remove_key(session, user.id)
     return Response(status_code=204)
+
+
+# ── The Account page ─────────────────────────────────────────────────────
+
+
+def _sign_in_state(session: Session, user: SignedInUser) -> AccountSignIn:
+    return AccountSignIn(
+        email=user.email or "",
+        google_available=google.enabled(),
+        google_linked=has_identity(session, user.id, google.PROVIDER),
+        session_count=session_count(session, user.id),
+    )
+
+
+@account_router.patch("/profile", response_model=Me)
+def update_profile(
+    body: ProfileUpdateRequest,
+    user: SignedInUser = Depends(current_user),
+    session: Session = Depends(get_session),
+) -> Me:
+    _hosted_only()
+    set_display_name(session, user.id, body.display_name)
+    return _me(user, session)
+
+
+@account_router.get("/sign-in", response_model=AccountSignIn)
+def get_sign_in(
+    user: SignedInUser = Depends(current_user), session: Session = Depends(get_session)
+) -> AccountSignIn:
+    _hosted_only()
+    return _sign_in_state(session, user)
+
+
+@account_router.delete("/sign-in/google", response_model=AccountSignIn)
+def unlink_google(
+    user: SignedInUser = Depends(current_user), session: Session = Depends(get_session)
+) -> AccountSignIn:
+    """Email links keep working, so this never locks the writer out."""
+    _hosted_only()
+    unlink_identity(session, user.id, google.PROVIDER)
+    return _sign_in_state(session, user)
+
+
+@account_router.post("/sessions/sign-out-everywhere", status_code=204)
+def sign_out_everywhere(
+    user: SignedInUser = Depends(current_user), session: Session = Depends(get_session)
+) -> Response:
+    _hosted_only()
+    end_all_sessions(session, user.id)
+    response = Response(status_code=204)
+    response.headers.append("set-cookie", session_cookie_header(None))
+    return response

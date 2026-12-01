@@ -83,6 +83,15 @@ def ensure_storage_schema() -> None:
                     )
                 )
 
+        # Account page: a writer's name and photo.
+        if inspector.has_table("users"):
+            user_columns = {column["name"] for column in inspector.get_columns("users")}
+            for column in ("display_name", "avatar_url"):
+                if column not in user_columns:
+                    connection.execute(
+                        text(f"ALTER TABLE users ADD COLUMN {column} VARCHAR")
+                    )
+
         # T11.1: an import run's cost and receipt.
         if inspector.has_table("import_runs") and "cost" not in {
             column["name"] for column in inspector.get_columns("import_runs")

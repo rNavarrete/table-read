@@ -42,7 +42,7 @@ test('signs in with an emailed link, then signs out', async ({
   await page.getByRole('button', { name: 'Sign in' }).click()
 
   // T12.3: no key yet, so Settings first.
-  await expect(page).toHaveURL(/\/settings\?needsKey=1/)
+  await expect(page).toHaveURL(/\/account\?needsKey=1/)
   await expect(
     page.getByText('Table Read needs your Anthropic API key to work.'),
   ).toBeVisible()
@@ -92,7 +92,7 @@ test('a used link says it has expired', async ({ page, request }) => {
 
   await page.goto(link)
   await page.getByRole('button', { name: 'Sign in' }).click()
-  await expect(page).toHaveURL(/\/settings/)
+  await expect(page).toHaveURL(/\/account/)
 
   await page.goto(link)
   await expect(

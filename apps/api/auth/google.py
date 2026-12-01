@@ -66,6 +66,8 @@ class GoogleIdentity:
     subject: str
     email: str
     email_verified: bool
+    name: str | None = None
+    picture: str | None = None
 
 
 @dataclass(frozen=True)
@@ -73,6 +75,9 @@ class Flow:
     state: str
     verifier: str
     next_path: str
+    # True when a signed-in writer is linking Google from the Account page,
+    # not signing in.
+    link: bool = False
 
 
 def _real_client() -> tuple[str, str] | None:
@@ -131,11 +136,12 @@ def code_challenge(verifier: str) -> str:
 # ── The flow cookie ─────────────────────────────────────────────────────
 
 
-def new_flow(next_path: str | None) -> Flow:
+def new_flow(next_path: str | None, *, link: bool = False) -> Flow:
     return Flow(
         state=secrets.token_urlsafe(24),
         verifier=secrets.token_urlsafe(48),
         next_path=safe_next(next_path),
+        link=link,
     )
 
 
@@ -145,7 +151,12 @@ def flow_cookie_header(flow: Flow | None) -> str:
         ""
         if flow is None
         else ".".join(
-            [flow.state, flow.verifier, _b64url(flow.next_path.encode("utf-8"))]
+            [
+                flow.state,
+                flow.verifier,
+                _b64url(flow.next_path.encode("utf-8")),
+                "link" if flow.link else "signin",
+            ]
         )
     )
     cookie[FLOW_COOKIE] = value
@@ -165,13 +176,18 @@ def read_flow(raw: str | None) -> Flow | None:
     if not raw:
         return None
     parts = raw.split(".")
-    if len(parts) != 3 or not all(parts):
+    if len(parts) != 4 or not all(parts) or parts[3] not in ("link", "signin"):
         return None
     try:
         next_path = _b64url_decode(parts[2]).decode("utf-8")
     except (ValueError, UnicodeDecodeError):
         return None
-    return Flow(state=parts[0], verifier=parts[1], next_path=safe_next(next_path))
+    return Flow(
+        state=parts[0],
+        verifier=parts[1],
+        next_path=safe_next(next_path),
+        link=parts[3] == "link",
+    )
 
 
 # ── Talking to Google ───────────────────────────────────────────────────
@@ -218,10 +234,17 @@ def _identity_from_claims(claims: dict, client_id: str) -> GoogleIdentity:
         or not isinstance(claims.get("email"), str)
     ):
         raise GoogleSignInFailed()
+    name = claims.get("name")
+    picture = claims.get("picture")
     return GoogleIdentity(
         subject=claims["sub"],
         email=claims["email"],
         email_verified=claims.get("email_verified") is True,
+        name=(name.strip()[:80] or None) if isinstance(name, str) else None,
+        # Only an https photo, so the page never loads a mixed-content image.
+        picture=picture
+        if isinstance(picture, str) and picture.startswith("https://")
+        else None,
     )
 
 

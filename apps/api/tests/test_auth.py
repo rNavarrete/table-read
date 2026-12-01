@@ -319,6 +319,8 @@ def test_hosted_api_needs_a_session(hosted):
         "hasApiKey": False,
         "keyHint": None,
         "llmMode": me["llmMode"],
+        "displayName": None,
+        "avatarUrl": None,
     }
 
 

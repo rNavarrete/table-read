@@ -10,6 +10,8 @@ const me: Me = {
   hasApiKey: false,
   keyHint: null,
   llmMode: 'real',
+  displayName: null,
+  avatarUrl: null,
 }
 
 afterEach(cleanup)

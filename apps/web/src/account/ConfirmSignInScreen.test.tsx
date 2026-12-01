@@ -86,7 +86,7 @@ describe('ConfirmSignInScreen', () => {
     )
   })
 
-  it('sends a writer without a key to Settings first', async () => {
+  it('sends a writer without a key to the Account page first', async () => {
     localStorage.setItem('tableread.signin.next', '/plan?project=p-1')
     fetchMock
       .mockResolvedValueOnce(jsonResponse(200, { email: 'writer@example.com' }))
@@ -99,7 +99,7 @@ describe('ConfirmSignInScreen', () => {
     })
     await waitFor(() =>
       expect(assign).toHaveBeenCalledWith(
-        '/settings?needsKey=1&next=%2Fplan%3Fproject%3Dp-1',
+        '/account?needsKey=1&next=%2Fplan%3Fproject%3Dp-1',
       ),
     )
   })

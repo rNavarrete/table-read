@@ -1,8 +1,14 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import type { ApiKeyState } from 'contract'
+import type { ApiKeyState, Me } from 'contract'
 import { ApiError } from '../api/errors'
 import { getApiKey, removeApiKey, safeNext, saveApiKey } from './api'
 import { useMe } from './useMe'
+import { Section, primary, secondary } from './accountUi'
+import {
+  ProfileSection,
+  SessionsSection,
+  SignInSection,
+} from './AccountSections'
 
 export const PRIVACY_COPY =
   "Your scripts are sent to Anthropic's API using your key, under your Anthropic account's terms. Table Read doesn't use them for anything else."
@@ -34,28 +40,6 @@ function errorMessage(error: unknown): string {
     return error.message
   }
   return "We couldn't save the key. Try again shortly."
-}
-
-const button =
-  'rounded-chip px-4 py-2 text-13 font-medium transition motion-reduce:transition-none disabled:opacity-60'
-const primary = `${button} bg-tr-coral text-tr-surface-raised hover:bg-tr-coral-hover`
-const secondary = `${button} border border-tr-border text-tr-text-primary hover:bg-tr-surface-clay`
-
-function Section({
-  title,
-  children,
-}: {
-  title: string
-  children: React.ReactNode
-}) {
-  return (
-    <section className="rounded-card border border-tr-border bg-tr-surface-raised p-6">
-      <h2 className="font-display text-17 font-semibold text-tr-text-primary">
-        {title}
-      </h2>
-      <div className="mt-3">{children}</div>
-    </section>
-  )
 }
 
 function KeySection({ onSaved }: { onSaved: (key: ApiKeyState) => void }) {
@@ -206,9 +190,12 @@ function KeySection({ onSaved }: { onSaved: (key: ApiKeyState) => void }) {
   )
 }
 
-/** `/settings` — the signed-in writer's account settings (T12.3). */
+/** `/account` (and the older `/settings`) — the signed-in writer's
+ *  account: profile, sign-in methods, API key (T12.3) and sessions. */
 export function SettingsScreen() {
-  const me = useMe()
+  const loaded = useMe()
+  const [edited, setEdited] = useState<Me | null>(null)
+  const me = edited ?? loaded
   const params = new URLSearchParams(window.location.search)
   const needsKey = params.get('needsKey') === '1'
   const next = safeNext(params.get('next'))
@@ -224,12 +211,12 @@ export function SettingsScreen() {
           Table Read
         </a>
         <span className="ml-auto truncate text-13 text-tr-text-muted">
-          {me?.email ?? ''}
+          {me?.displayName ?? me?.email ?? ''}
         </span>
       </header>
       <main className="mx-auto flex max-w-2xl flex-col gap-6 px-4 py-10 sm:px-6">
         <h1 className="font-display text-28 font-semibold text-tr-text-primary">
-          Settings
+          Account
         </h1>
         {needsKey && !justAdded ? (
           <p
@@ -252,6 +239,17 @@ export function SettingsScreen() {
               Continue
             </a>
           </p>
+        ) : null}
+
+        {me?.mode === 'hosted' ? (
+          <>
+            <Section title="Profile">
+              <ProfileSection me={me} onSaved={setEdited} />
+            </Section>
+            <Section title="Sign-in methods">
+              <SignInSection />
+            </Section>
+          </>
         ) : null}
 
         {me?.mode === 'local' ? (
@@ -299,6 +297,12 @@ export function SettingsScreen() {
             {PRIVACY_COPY}
           </p>
         </Section>
+
+        {me?.mode === 'hosted' ? (
+          <Section title="Sessions">
+            <SessionsSection />
+          </Section>
+        ) : null}
       </main>
     </div>
   )

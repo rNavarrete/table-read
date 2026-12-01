@@ -20,7 +20,7 @@ test('signs in with Google, then lands on Settings for a key', async ({
   await page.getByRole('button', { name: 'Continue' }).click()
 
   // A new writer has no key yet, so Settings first, then where they were going.
-  await expect(page).toHaveURL(/\/settings\?needsKey=1&next=%2Fprojects$/)
+  await expect(page).toHaveURL(/\/account\?needsKey=1&next=%2Fprojects$/)
   await expect(
     page.getByText('Table Read needs your Anthropic API key to work.'),
   ).toBeVisible()
