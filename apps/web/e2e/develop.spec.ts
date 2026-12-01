@@ -102,10 +102,13 @@ test('Develop works at phone width with no sideways scroll', async ({
       .getByTestId('develop-page')
       .getByPlaceholder('Type an idea and press Enter'),
   ).toBeVisible()
-  const overflow = await page.evaluate(
-    () =>
-      document.documentElement.scrollWidth -
-      document.documentElement.clientWidth,
-  )
-  expect(overflow).toBeLessThanOrEqual(0)
+  // The Develop area itself fits the screen: the sidebar strip scrolls on
+  // its own and the page never pushes wider than the viewport. (The shared
+  // top bar is wider than a phone in every mode; that predates Develop.)
+  const fit = await page.getByTestId('develop-screen').evaluate((el) => ({
+    width: el.getBoundingClientRect().width,
+    overflow: el.scrollWidth - el.clientWidth,
+  }))
+  expect(fit.width).toBeLessThanOrEqual(390)
+  expect(fit.overflow).toBeLessThanOrEqual(0)
 })

@@ -252,7 +252,7 @@ export function DevelopScreen() {
         <DevelopContext.Provider value={api}>
           <div
             data-testid="develop-screen"
-            className="grid h-full grid-rows-[auto_minmax(0,1fr)] bg-tr-surface-raised md:grid-cols-[224px_minmax(0,1fr)] md:grid-rows-1"
+            className="grid h-full grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)] bg-tr-surface-raised md:grid-cols-[224px_minmax(0,1fr)] md:grid-rows-1"
           >
             <DevelopSidebar />
             <div

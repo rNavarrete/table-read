@@ -24,8 +24,13 @@ def _snap_count(session) -> int:
 
 
 def test_project_without_develop_gets_empty_workspace(seeded_project, db_session):
+    # A doc saved before T13.1 has no `develop` key at all.
+    row = db_session.get(ProjectRow, PROJECT_ID)
+    row.doc = {k: v for k, v in row.doc.items() if k != "develop"}
+    db_session.commit()
     body = client.get(f"/api/v1/projects/{PROJECT_ID}").json()
     ws = body["develop"]
+    assert ws["ideas"] == [] and ws["spark"]["logline"] == ""
     assert set(ws["spark"]) == {"logline", "theme", "comps"}
     assert isinstance(ws["ideas"], list)
     assert isinstance(ws["cards"], list)
