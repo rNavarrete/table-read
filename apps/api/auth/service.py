@@ -392,3 +392,34 @@ __all__ = [
     "sign_in_with_identity",
     "verify_link",
 ]
+
+
+def delete_account(db: Session, user_id: str) -> int:
+    """Delete a writer and everything they own (T12.5), in one transaction:
+    every project (as `purge_project` does), their import runs, API key,
+    sign-in identities, sessions, sign-in links and the user row. Their
+    running imports and maps are stopped first, so nothing new starts on
+    their key; work already past its last model call finds the account gone
+    and writes nothing (`snapshots.OwnerGone`). Returns how many projects
+    were deleted."""
+    from llm import writer_client
+    from storage import snapshots
+    from storage.models import ApiKeyRow
+
+    writer_client.stop_writer(user_id)
+    user = db.get(UserRow, user_id)
+    if user is None:
+        return 0
+    email = user.email
+    try:
+        projects = snapshots.purge_owner_rows(db, user_id)
+        db.execute(delete(ApiKeyRow).where(ApiKeyRow.user_id == user_id))
+        db.execute(delete(UserIdentityRow).where(UserIdentityRow.user_id == user_id))
+        db.execute(delete(SessionRow).where(SessionRow.user_id == user_id))
+        db.execute(delete(LoginTokenRow).where(LoginTokenRow.user_email == email))
+        db.execute(delete(UserRow).where(UserRow.id == user_id))
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+    return projects

@@ -123,6 +123,14 @@ describe('SignInScreen', () => {
     )
   })
 
+  it('confirms a deleted account', () => {
+    window.history.pushState({}, '', '/signin?deleted=1')
+    render(<SignInScreen />)
+    expect(screen.getByRole('status').textContent).toBe(
+      'Your account and all your projects were deleted.',
+    )
+  })
+
   it('remembers where to go after signing in', async () => {
     window.history.pushState({}, '', '/signin?next=%2Fplan%3Fproject%3Dp-1')
     fetchMock.mockResolvedValue(jsonResponse(202, {}))

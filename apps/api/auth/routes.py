@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import logging
 import secrets
 from urllib.parse import quote
 
@@ -23,6 +24,7 @@ from auth.service import (
     UnverifiedEmail,
     check_session,
     create_login_link,
+    delete_account,
     end_all_sessions,
     end_session,
     has_identity,
@@ -37,6 +39,7 @@ from auth.service import (
 )
 from errors import ApiError
 from schemas import (
+    AccountDeleteRequest,
     AccountSignIn,
     ApiKeySaveRequest,
     ApiKeyState,
@@ -49,6 +52,8 @@ from schemas import (
 )
 from storage.db import get_session
 from storage.models import UserRow
+
+_logger = logging.getLogger("auth.routes")
 
 auth_router = APIRouter(prefix="/api/v1/auth", tags=["auth"])
 me_router = APIRouter(prefix="/api/v1", tags=["auth"])
@@ -388,6 +393,24 @@ def unlink_google(
     _hosted_only()
     unlink_identity(session, user.id, google.PROVIDER)
     return _sign_in_state(session, user)
+
+
+@account_router.post("/delete", status_code=204)
+def delete_my_account(
+    body: AccountDeleteRequest,
+    user: SignedInUser = Depends(current_user),
+    session: Session = Depends(get_session),
+) -> Response:
+    """T12.5: type your email to confirm. Removes the writer and everything
+    they own, then signs this browser out."""
+    _hosted_only()
+    if body.confirm_email.strip().lower() != (user.email or "").lower():
+        raise ApiError(400, "VALIDATION", "Type your email address exactly to confirm.")
+    deleted = delete_account(session, user.id)
+    _logger.info("account_deleted projects=%d", deleted)
+    response = Response(status_code=204)
+    response.headers.append("set-cookie", session_cookie_header(None))
+    return response
 
 
 @account_router.post("/sessions/sign-out-everywhere", status_code=204)

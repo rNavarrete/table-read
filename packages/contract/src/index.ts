@@ -1213,6 +1213,12 @@ export const ProfileUpdateRequest = z.object({
 })
 export type ProfileUpdateRequest = z.infer<typeof ProfileUpdateRequest>
 
+/** `POST /account/delete` — the writer types their email to confirm. */
+export const AccountDeleteRequest = z.object({
+  confirmEmail: z.string().max(320),
+})
+export type AccountDeleteRequest = z.infer<typeof AccountDeleteRequest>
+
 /** `GET /account/sign-in` — how the writer signs in, and where. */
 export const AccountSignIn = z.object({
   email: z.string(),

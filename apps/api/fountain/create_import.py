@@ -32,8 +32,9 @@ import logging
 from collections.abc import Generator
 from time import monotonic
 
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import IntegrityError, PendingRollbackError
 from sqlalchemy.orm import Session
+from sqlalchemy.orm.exc import ObjectDeletedError, StaleDataError
 
 from drama_manager import locks
 from fountain import import_runs
@@ -52,7 +53,7 @@ from llm.protocol import LlmClient
 from llm.writer_client import LLM_FAILURES, llm_api_error
 from sse import format_sse
 from storage import snapshots
-from storage.models import ImportRunRow, SnapshotRow
+from storage.models import ImportRunRow, SnapshotRow, UserRow
 from storage.project_scaffold import initial_project_doc
 
 _logger = logging.getLogger("fountain.create_import")
@@ -75,6 +76,15 @@ def _found_frame(event: ImportFound) -> str:
         "found",
         {"type": "found", "stage": event.stage, "cached": event.cached, "data": event.data},
     )
+
+
+ACCOUNT_DELETED_MESSAGE = "This account was deleted."
+# What the ORM raises when a run's row vanished under a running import.
+_ROW_GONE = (StaleDataError, PendingRollbackError, ObjectDeletedError)
+
+
+def _owner_gone(session: Session, owner_user_id: str) -> bool:
+    return session.query(UserRow.id).filter_by(id=owner_user_id).first() is None
 
 
 def _failed_frame(code: str, message: str, details: dict | None = None) -> str:
@@ -216,14 +226,22 @@ def create_and_import_events(
             def persist_checkpoint(
                 stage: str, value: dict | list, unit_index: int | None
             ) -> None:
-                import_runs.save_checkpoint(
-                    session,
-                    import_run,
-                    stage=stage,
-                    value=value,
-                    unit_index=unit_index,
-                    cost=meter.snapshot(),
-                )
+                try:
+                    import_runs.save_checkpoint(
+                        session,
+                        import_run,
+                        stage=stage,
+                        value=value,
+                        unit_index=unit_index,
+                        cost=meter.snapshot(),
+                    )
+                except _ROW_GONE as exc:
+                    # The run's row is gone: its writer deleted their account
+                    # (T12.5). Nothing more is saved for them.
+                    session.rollback()
+                    if owner_user_id is not None and _owner_gone(session, owner_user_id):
+                        raise snapshots.OwnerGone(owner_user_id) from exc
+                    raise
 
             checkpoint_writer = persist_checkpoint
 
@@ -414,6 +432,12 @@ def create_and_import_events(
         # terminal event. Every one is resumable: the run is marked failed and
         # the next request picks up from its checkpoint. Log class/status/op
         # only, never message/body (hard rule 5).
+        if owner_user_id is not None and _owner_gone(session, owner_user_id):
+            # Stopped because the writer deleted their account (T12.5).
+            session.rollback()
+            _log_import_failed(run_id, current_stage, started_at, "UNAUTHENTICATED", exc)
+            yield _failed_frame("UNAUTHENTICATED", ACCOUNT_DELETED_MESSAGE)
+            return
         failure = llm_api_error(exc)
         _log_import_failed(run_id, current_stage, started_at, failure.code, exc)
         with import_run_context(run_id):
@@ -431,6 +455,18 @@ def create_and_import_events(
                 cost=meter.snapshot(),
             )
         yield _failed_frame(failure.code, failure.message)
+        return
+    except (snapshots.OwnerGone, *_ROW_GONE) as exc:
+        # T12.5: the writer deleted their account while this ran. Their import
+        # run went with it (a checkpoint write finds its row gone), and nothing
+        # is created or recorded.
+        session.rollback()
+        if not isinstance(exc, snapshots.OwnerGone) and not (
+            owner_user_id is not None and _owner_gone(session, owner_user_id)
+        ):
+            raise
+        _log_import_failed(run_id, current_stage, started_at, "UNAUTHENTICATED", exc)
+        yield _failed_frame("UNAUTHENTICATED", ACCOUNT_DELETED_MESSAGE)
         return
     except snapshots.IdempotencyConflict as exc:
         _log_import_failed(run_id, current_stage, started_at, "IDEMPOTENCY_CONFLICT", exc)

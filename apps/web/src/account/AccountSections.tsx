@@ -4,6 +4,7 @@ import { ApiError } from '../api/errors'
 import {
   GOOGLE_LINK_URL,
   GOOGLE_OUTCOME_COPY,
+  deleteAccount,
   getAccountSignIn,
   initialsFor,
   signOutEverywhere,
@@ -253,5 +254,68 @@ export function SessionsSection() {
         </p>
       ) : null}
     </div>
+  )
+}
+
+/**
+ * T12.5: type your email to delete the account, every project in it, the
+ * API key and every sign-in. Cannot be undone, so the button stays disabled
+ * until the address matches.
+ */
+export function DeleteAccountSection({ email }: { email: string }) {
+  const [typed, setTyped] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const matches = typed.trim().toLowerCase() === email.toLowerCase()
+
+  async function handleDelete(event: FormEvent) {
+    event.preventDefault()
+    if (!matches || busy) return
+    setBusy(true)
+    setError(null)
+    try {
+      await deleteAccount(typed.trim())
+      window.location.assign('/signin?deleted=1')
+    } catch (err) {
+      setBusy(false)
+      setError(
+        err instanceof ApiError
+          ? err.message
+          : "Couldn't delete your account. Try again.",
+      )
+    }
+  }
+
+  return (
+    <form onSubmit={(event) => void handleDelete(event)}>
+      <p className="text-13 leading-6 text-tr-text-secondary">
+        This deletes your account, every project in it, your API key and your
+        sign-ins. It can&apos;t be undone. To keep a project, export it first
+        from the project&apos;s Settings.
+      </p>
+      <label className="mt-4 block text-13 text-tr-text-secondary">
+        Type <span className="font-medium text-tr-text-primary">{email}</span>{' '}
+        to confirm
+        <input
+          type="email"
+          autoComplete="off"
+          value={typed}
+          onChange={(event) => setTyped(event.target.value)}
+          className={input}
+        />
+      </label>
+      <button
+        type="submit"
+        disabled={!matches || busy}
+        className="mt-4 rounded-chip bg-tr-danger px-4 py-2 text-13 font-medium text-tr-surface-raised transition disabled:opacity-50 motion-reduce:transition-none"
+      >
+        {busy ? 'Deleting…' : 'Delete account'}
+      </button>
+      {error ? (
+        <p role="alert" className="mt-3 text-13 text-tr-danger">
+          {error}
+        </p>
+      ) : null}
+    </form>
   )
 }

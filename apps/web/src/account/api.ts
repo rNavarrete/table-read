@@ -162,6 +162,16 @@ export async function signOutEverywhere(): Promise<void> {
   await send('POST', '/account/sessions/sign-out-everywhere')
 }
 
+/** T12.5: delete the account and everything in it. `confirmEmail` must be
+ * the account's address; the server signs this browser out. */
+export async function deleteAccount(confirmEmail: string): Promise<void> {
+  await send('POST', '/account/delete', { confirmEmail })
+}
+
+/** What the sign-in page says after an account is deleted. */
+export const ACCOUNT_DELETED_COPY =
+  'Your account and all your projects were deleted.'
+
 /** A full-page navigation to Google that adds it to this account. */
 export const GOOGLE_LINK_URL = `${BASE}/auth/google/start?next=%2Faccount&link=1`
 

@@ -4,6 +4,7 @@ import type { Me } from 'contract'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   Avatar,
+  DeleteAccountSection,
   ProfileSection,
   SessionsSection,
   SignInSection,
@@ -172,5 +173,56 @@ describe('SessionsSection', () => {
       expect.objectContaining({ method: 'POST' }),
     )
     expect(assign).toHaveBeenCalledWith('/signin')
+  })
+})
+
+describe('DeleteAccountSection', () => {
+  it('stays disabled until the email is typed, then deletes and signs out', async () => {
+    const assign = vi.fn()
+    vi.stubGlobal('location', { ...window.location, assign })
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }))
+    render(<DeleteAccountSection email="rosa@example.com" />)
+    const button = screen.getByRole('button', { name: 'Delete account' })
+    const field = screen.getByLabelText(/to confirm/)
+    expect(button).toHaveProperty('disabled', true)
+    fireEvent.change(field, { target: { value: 'rosa@example.co' } })
+    expect(button).toHaveProperty('disabled', true)
+    fireEvent.change(field, { target: { value: ' Rosa@Example.com ' } })
+    expect(button).toHaveProperty('disabled', false)
+    await act(async () => {
+      fireEvent.click(button)
+    })
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/v1/account/delete',
+      expect.objectContaining({
+        method: 'POST',
+        body: JSON.stringify({ confirmEmail: 'Rosa@Example.com' }),
+      }),
+    )
+    expect(assign).toHaveBeenCalledWith('/signin?deleted=1')
+  })
+
+  it('says so when the delete fails and keeps the account', async () => {
+    const assign = vi.fn()
+    vi.stubGlobal('location', { ...window.location, assign })
+    fetchMock.mockResolvedValueOnce(
+      json(400, {
+        error: {
+          code: 'VALIDATION',
+          message: 'Type your email address exactly to confirm.',
+        },
+      }),
+    )
+    render(<DeleteAccountSection email="rosa@example.com" />)
+    fireEvent.change(screen.getByLabelText(/to confirm/), {
+      target: { value: 'rosa@example.com' },
+    })
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Delete account' }))
+    })
+    expect(screen.getByRole('alert').textContent).toBe(
+      'Type your email address exactly to confirm.',
+    )
+    expect(assign).not.toHaveBeenCalled()
   })
 })

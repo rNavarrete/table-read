@@ -56,6 +56,7 @@ from storage.models import (
     ProjectRow,
     SnapshotRow,
     SuggestionHistoryRow,
+    UserRow,
     _utcnow,
 )
 
@@ -107,6 +108,11 @@ def create_project(
     doc["id"] = project_id
     doc["headSnapshotId"] = snapshot_id
 
+    if (
+        owner_user_id is not None
+        and session.query(UserRow.id).filter_by(id=owner_user_id).first() is None
+    ):
+        raise OwnerGone(owner_user_id)
     try:
         project = ProjectRow(
             id=project_id,
@@ -213,6 +219,11 @@ def create_project_with_state(
     doc["id"] = project_id
     doc["headSnapshotId"] = snapshot_id
 
+    if (
+        owner_user_id is not None
+        and session.query(UserRow.id).filter_by(id=owner_user_id).first() is None
+    ):
+        raise OwnerGone(owner_user_id)
     try:
         project = ProjectRow(
             id=project_id,
@@ -241,6 +252,11 @@ def create_project_with_state(
         session.rollback()
         raise
     return snapshot
+
+
+class OwnerGone(Exception):
+    """The writer who started this work deleted their account while it ran
+    (T12.5): nothing is created for them."""
 
 
 class StaleHead(Exception):
@@ -513,58 +529,84 @@ def purge_project(session: Session, project_id: str) -> None:
     text. A run a worker may still be writing is left to the retention sweep.
     """
     try:
-        # T12.2: only the deleting writer's runs. Two writers can import the
-        # same script; matching by its hash alone would delete the other
-        # writer's saved import.
-        project = session.get(ProjectRow, project_id)
-        owner = project.owner_user_id if project is not None else None
-        same_owner = (
-            ImportRunRow.owner_user_id.is_(None)
-            if owner is None
-            else ImportRunRow.owner_user_id == owner
-        )
-        source_hashes = session.query(ImportRunRow.source_hash).filter_by(
-            result_project_id=project_id
-        )
-        run_ids = [
-            run_id
-            for (run_id,) in session.query(ImportRunRow.id).filter(
-                or_(
-                    ImportRunRow.result_project_id == project_id,
-                    or_(
-                        ImportRunRow.status == "failed",
-                        (ImportRunRow.status != "completed")
-                        & (ImportRunRow.updated_at < _utcnow() - RUN_RECOVERY_AGE),
-                    )
-                    & ImportRunRow.source_hash.in_(source_hashes.scalar_subquery())
-                    & same_owner,
-                )
-            )
-        ]
-        session.query(ImportRunUnitRow).filter(ImportRunUnitRow.run_id.in_(run_ids)).delete(
-            synchronize_session=False
-        )
-        session.query(ImportRunRow).filter(ImportRunRow.id.in_(run_ids)).delete(
-            synchronize_session=False
-        )
-        for model in (
-            SnapshotRow,
-            LedgerFactRow,
-            ChangeSetRow,
-            ConsistencyFlagRow,
-            SuggestionHistoryRow,
-            NarrativeMapRunRow,
-        ):
-            session.query(model).filter_by(project_id=project_id).delete(
-                synchronize_session=False
-            )
-        session.query(ProjectRow).filter_by(id=project_id).delete(
-            synchronize_session=False
-        )
+        _purge_project_rows(session, project_id)
         session.commit()
     except Exception:
         session.rollback()
         raise
+
+
+def _purge_project_rows(session: Session, project_id: str) -> None:
+    """`purge_project`'s deletes without the commit, so deleting an account
+    (`purge_owner_rows`) can remove every project in one transaction."""
+    # T12.2: only the deleting writer's runs. Two writers can import the
+    # same script; matching by its hash alone would delete the other
+    # writer's saved import.
+    project = session.get(ProjectRow, project_id)
+    owner = project.owner_user_id if project is not None else None
+    same_owner = (
+        ImportRunRow.owner_user_id.is_(None)
+        if owner is None
+        else ImportRunRow.owner_user_id == owner
+    )
+    source_hashes = session.query(ImportRunRow.source_hash).filter_by(
+        result_project_id=project_id
+    )
+    run_ids = [
+        run_id
+        for (run_id,) in session.query(ImportRunRow.id).filter(
+            or_(
+                ImportRunRow.result_project_id == project_id,
+                or_(
+                    ImportRunRow.status == "failed",
+                    (ImportRunRow.status != "completed")
+                    & (ImportRunRow.updated_at < _utcnow() - RUN_RECOVERY_AGE),
+                )
+                & ImportRunRow.source_hash.in_(source_hashes.scalar_subquery())
+                & same_owner,
+            )
+        )
+    ]
+    session.query(ImportRunUnitRow).filter(ImportRunUnitRow.run_id.in_(run_ids)).delete(
+        synchronize_session=False
+    )
+    session.query(ImportRunRow).filter(ImportRunRow.id.in_(run_ids)).delete(
+        synchronize_session=False
+    )
+    for model in (
+        SnapshotRow,
+        LedgerFactRow,
+        ChangeSetRow,
+        ConsistencyFlagRow,
+        SuggestionHistoryRow,
+        NarrativeMapRunRow,
+    ):
+        session.query(model).filter_by(project_id=project_id).delete(
+            synchronize_session=False
+        )
+    session.query(ProjectRow).filter_by(id=project_id).delete(
+        synchronize_session=False
+    )
+
+
+def purge_owner_rows(session: Session, owner_user_id: str) -> int:
+    """Delete every project and import run a writer owns (T12.5), without
+    committing: the caller removes the account in the same transaction.
+    Returns how many projects went."""
+    project_ids = [
+        pid
+        for (pid,) in session.query(ProjectRow.id).filter_by(owner_user_id=owner_user_id)
+    ]
+    for pid in project_ids:
+        _purge_project_rows(session, pid)
+    run_ids = session.query(ImportRunRow.id).filter_by(owner_user_id=owner_user_id)
+    session.query(ImportRunUnitRow).filter(
+        ImportRunUnitRow.run_id.in_(run_ids.scalar_subquery())
+    ).delete(synchronize_session=False)
+    session.query(ImportRunRow).filter_by(owner_user_id=owner_user_id).delete(
+        synchronize_session=False
+    )
+    return len(project_ids)
 
 
 # ── internals ───────────────────────────────────────────────────────────────
