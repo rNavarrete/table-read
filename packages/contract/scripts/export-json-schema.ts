@@ -12,6 +12,13 @@ const SCHEMA_NAMES = [
   // §1
   'ShowFormat',
   'Character',
+  'DevelopImage',
+  'DevelopEntry',
+  'DevelopProfile',
+  'DevelopPlace',
+  'DevelopPalette',
+  'DevelopCard',
+  'DevelopWorkspace',
   'Relationship',
   'SeriesBible',
   'Motivation',

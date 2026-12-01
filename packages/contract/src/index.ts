@@ -881,6 +881,195 @@ export const LedgerFact = z.object({
 })
 export type LedgerFact = z.infer<typeof LedgerFact>
 
+// §1b. Develop workspace (T13.1) — everything a writer gathers before
+// Plan: the spark, people profiles, world, vibe, the big moments, loose
+// dialogue and the Develop board. It is writer material, not story
+// structure: no locks, no consistency scan, and no LLM reads it yet. Every
+// field defaults so pre-existing docs validate unchanged. Item ids are
+// server-minted (`POST /projects/{pid}/develop/{collection}`).
+
+export const DevelopImage = z.object({
+  url: z.string(),
+  // `ai` images are always labeled as AI in the UI (T13.6 adds generation).
+  source: z.enum(['link', 'upload', 'ai']).default('link'),
+  aiModel: z.string().default(''),
+  prompt: z.string().default(''),
+})
+export type DevelopImage = z.infer<typeof DevelopImage>
+
+// One generic row shape for the simple collections. What each field means per
+// collection is listed in data contract §1b.
+export const DevelopEntry = z.object({
+  id: Id,
+  text: z.string(),
+  note: z.string().default(''),
+  label: z.string().default(''),
+  url: z.string().default(''),
+  image: DevelopImage.nullable().default(null),
+  characterIds: z.array(Id).default([]),
+  // Shape moments: an unanswered gap rather than a decided moment.
+  open: z.boolean().default(false),
+  createdAt: z.string().datetime(),
+})
+export type DevelopEntry = z.infer<typeof DevelopEntry>
+
+export const DevelopArcStep = z.object({
+  label: z.string(),
+  text: z.string(),
+})
+export type DevelopArcStep = z.infer<typeof DevelopArcStep>
+
+// Develop-only character depth, keyed by an existing seriesBible character.
+// `guesses` names the fields the partner drafted and the writer hasn't
+// confirmed yet (shown as "Partner's guess").
+export const DevelopProfile = z.object({
+  characterId: Id,
+  role: z.string().default(''),
+  oneLine: z.string().default(''),
+  age: z.string().default(''),
+  occupation: z.string().default(''),
+  home: z.string().default(''),
+  look: z.string().default(''),
+  speech: z.string().default(''),
+  habit: z.string().default(''),
+  want: z.string().default(''),
+  need: z.string().default(''),
+  wound: z.string().default(''),
+  lie: z.string().default(''),
+  ghost: z.string().default(''),
+  secret: z.string().default(''),
+  guesses: z.array(z.string()).default([]),
+  arcStart: z.string().default(''),
+  arcEnd: z.string().default(''),
+  arcSteps: z.array(DevelopArcStep).default([]),
+  portrait: DevelopImage.nullable().default(null),
+  sheet: z.array(DevelopImage).default([]),
+})
+export type DevelopProfile = z.infer<typeof DevelopProfile>
+
+export const DevelopPlace = z.object({
+  id: Id,
+  name: z.string(),
+  slug: z.string().default(''),
+  history: z.string().default(''),
+  rule: z.string().default(''),
+  sound: z.string().default(''),
+  smell: z.string().default(''),
+  light: z.string().default(''),
+  feel: z.string().default(''),
+  characterIds: z.array(Id).default([]),
+  sceneIdeas: z.array(z.string()).default([]),
+  cover: DevelopImage.nullable().default(null),
+  gallery: z.array(DevelopImage).default([]),
+  createdAt: z.string().datetime(),
+})
+export type DevelopPlace = z.infer<typeof DevelopPlace>
+
+export const DevelopSwatch = z.object({
+  hex: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
+  name: z.string().default(''),
+})
+export type DevelopSwatch = z.infer<typeof DevelopSwatch>
+
+export const DevelopPalette = z.object({
+  id: Id,
+  name: z.string(),
+  swatches: z.array(DevelopSwatch).default([]),
+  createdAt: z.string().datetime(),
+})
+export type DevelopPalette = z.infer<typeof DevelopPalette>
+
+export const DevelopToneDial = z.object({
+  left: z.string(),
+  right: z.string(),
+  value: z.number().int().min(0).max(100),
+})
+export type DevelopToneDial = z.infer<typeof DevelopToneDial>
+
+export const DevelopSection = z.enum([
+  'spark',
+  'people',
+  'world',
+  'vibe',
+  'shape',
+  'notebook',
+])
+export type DevelopSection = z.infer<typeof DevelopSection>
+
+// A Develop board card: a pointer to the thing it came from plus a frozen
+// copy of its text, so the card still reads if the source is deleted.
+export const DevelopCard = z.object({
+  id: Id,
+  kind: z.string(),
+  text: z.string(),
+  sourceSection: DevelopSection,
+  sourceId: z.string().nullable().default(null),
+  createdAt: z.string().datetime(),
+})
+export type DevelopCard = z.infer<typeof DevelopCard>
+
+export const DevelopWorkspace = z.object({
+  spark: z
+    .object({
+      logline: z.string().default(''),
+      theme: z.string().default(''),
+      comps: z.array(z.string()).default([]),
+    })
+    .default({ logline: '', theme: '', comps: [] }),
+  ideas: z.array(DevelopEntry).default([]),
+  questions: z.array(DevelopEntry).default([]),
+  people: z.array(DevelopProfile).default([]),
+  places: z.array(DevelopPlace).default([]),
+  setting: z
+    .object({
+      where: z.string().default(''),
+      when: z.string().default(''),
+      clock: z.string().default(''),
+      economy: z.string().default(''),
+    })
+    .default({ where: '', when: '', clock: '', economy: '' }),
+  timeline: z.array(DevelopEntry).default([]),
+  groups: z.array(DevelopEntry).default([]),
+  glossary: z.array(DevelopEntry).default([]),
+  research: z.array(DevelopEntry).default([]),
+  moodboard: z.array(DevelopEntry).default([]),
+  references: z.array(DevelopEntry).default([]),
+  shots: z.array(DevelopEntry).default([]),
+  videos: z.array(DevelopEntry).default([]),
+  palettes: z.array(DevelopPalette).default([]),
+  tracks: z.array(DevelopEntry).default([]),
+  motifs: z.array(DevelopEntry).default([]),
+  tone: z
+    .object({
+      dials: z.array(DevelopToneDial).default([]),
+      words: z.array(z.string()).default([]),
+    })
+    .default({ dials: [], words: [] }),
+  moments: z.array(DevelopEntry).default([]),
+  lines: z.array(DevelopEntry).default([]),
+  cards: z.array(DevelopCard).default([]),
+})
+export type DevelopWorkspace = z.infer<typeof DevelopWorkspace>
+
+// Collections that `POST /projects/{pid}/develop/{collection}` appends to.
+export const DevelopEntryCollection = z.enum([
+  'ideas',
+  'questions',
+  'timeline',
+  'groups',
+  'glossary',
+  'research',
+  'moodboard',
+  'references',
+  'shots',
+  'videos',
+  'tracks',
+  'motifs',
+  'moments',
+  'lines',
+])
+export type DevelopEntryCollection = z.infer<typeof DevelopEntryCollection>
+
 export const CraftLevel = z.enum(['fast', 'standard', 'considered'])
 export type CraftLevel = z.infer<typeof CraftLevel>
 
@@ -895,6 +1084,8 @@ export const Project = z.object({
   headSnapshotId: Id.nullable(),
   /** Adoption A3 — per-project default for Write/Review craft picker. */
   defaultCraftLevel: CraftLevel.default('standard'),
+  /** T13.1 — Develop workspace (§1b). Defaults to empty. */
+  develop: DevelopWorkspace.default(() => DevelopWorkspace.parse({})),
 })
 export type Project = z.infer<typeof Project>
 // Ledger, snapshots, suggestionHistory live in separate stores (design doc §5).
@@ -2052,3 +2243,7 @@ export const PersistedState = z.object({
   suggestionHistory: z.array(SuggestionHistoryEntry),
 })
 export type PersistedState = z.infer<typeof PersistedState>
+
+/** An empty Develop workspace (T13.1), for fixtures and tests that build a
+ * `Project` literal by hand. */
+export const EMPTY_DEVELOP: DevelopWorkspace = DevelopWorkspace.parse({})

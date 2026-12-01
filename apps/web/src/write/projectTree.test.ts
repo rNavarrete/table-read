@@ -1,3 +1,4 @@
+import { EMPTY_DEVELOP } from 'contract'
 import { describe, expect, it } from 'vitest'
 import type { Project, Scene } from 'contract'
 import {
@@ -88,6 +89,7 @@ function project(scenes: Scene[]): Project {
     ],
     headSnapshotId: 'snap-1',
     defaultCraftLevel: 'standard',
+    develop: EMPTY_DEVELOP,
   }
 }
 

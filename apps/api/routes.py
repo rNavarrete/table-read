@@ -24,6 +24,7 @@ from pydantic import ValidationError
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+import develop
 from drama_manager import (
     accept,
     candidates,
@@ -520,8 +521,7 @@ def export_breakdown_csv(pid: str, session: Session = Depends(get_session)) -> R
     The BOM lets Excel read the UTF-8 (em dashes, curly quotes) as UTF-8."""
     project = _get_project_or_404(session, pid)
     ledger = [
-        row.to_wire_dict()
-        for row in session.query(LedgerFactRow).filter_by(project_id=pid).all()
+        row.to_wire_dict() for row in session.query(LedgerFactRow).filter_by(project_id=pid).all()
     ]
     return Response(
         "\ufeff" + to_breakdown_csv(project.doc, ledger),
@@ -1434,4 +1434,147 @@ def edit_ledger_fact(
             known_by=body.known_by,
         ),
         expected_head_snapshot_id=_expected_head(if_match),
+    )
+
+
+# ─────────────────────────────────────────────────────────────────────────
+# Develop workspace (T13.1, data contract §4 "Develop"). Every write is one
+# snapshot through `snapshots.mutate` (rule 4); ids are server-minted in
+# `develop.py`. Develop material has no locks and no consistency scan, and
+# nothing here calls the model. Each route returns the updated `Project`.
+# ─────────────────────────────────────────────────────────────────────────
+
+
+def _develop_mutate(
+    session: Session,
+    pid: str,
+    instruction: str,
+    change: Callable[[dict], dict],
+    if_match: str | None,
+) -> dict:
+    _get_project_or_404(session, pid)
+    try:
+        snapshots.mutate(
+            session,
+            pid,
+            instruction,
+            lambda state: MutationState(
+                doc=change(state.doc), ledger=state.ledger, flags=state.flags
+            ),
+            expected_head_snapshot_id=_expected_head(if_match),
+        )
+    except snapshots.StaleHead as exc:
+        raise ApiError(409, "CONFLICT_STALE_HEAD", str(exc)) from exc
+    except develop.DevelopError as exc:
+        status = 404 if exc.code == "NOT_FOUND" else 400
+        raise ApiError(status, exc.code, str(exc)) from exc
+    return session.get(ProjectRow, pid).doc
+
+
+@router.post("/{pid}/develop/people", response_model=Project, status_code=201)
+def develop_add_person(
+    pid: str,
+    name: str = Body(...),
+    profile: dict = Body(default_factory=dict),
+    session: Session = Depends(get_session),
+    if_match: str | None = Header(default=None, alias="If-Match"),
+) -> dict:
+    """Create a character (seriesBible) and its Develop profile in one edit."""
+    return _develop_mutate(
+        session,
+        pid,
+        "Develop: add person",
+        lambda doc: develop.add_person(doc, name, profile)[0],
+        if_match,
+    )
+
+
+@router.patch("/{pid}/develop/people/{cid}", response_model=Project)
+def develop_update_profile(
+    pid: str,
+    cid: str,
+    fields: dict = Body(...),
+    session: Session = Depends(get_session),
+    if_match: str | None = Header(default=None, alias="If-Match"),
+) -> dict:
+    """Merge fields into a character's Develop profile (created on first edit)."""
+    return _develop_mutate(
+        session,
+        pid,
+        "Develop: edit person",
+        lambda doc: develop.upsert_profile(doc, cid, fields),
+        if_match,
+    )
+
+
+@router.patch("/{pid}/develop/{name}", response_model=Project)
+def develop_update_singleton(
+    pid: str,
+    name: str,
+    fields: dict = Body(...),
+    session: Session = Depends(get_session),
+    if_match: str | None = Header(default=None, alias="If-Match"),
+) -> dict:
+    """Merge fields into `spark`, `setting` or `tone`."""
+    return _develop_mutate(
+        session,
+        pid,
+        f"Develop: edit {name}",
+        lambda doc: develop.update_singleton(doc, name, fields),
+        if_match,
+    )
+
+
+@router.post("/{pid}/develop/{collection}", response_model=Project, status_code=201)
+def develop_add_item(
+    pid: str,
+    collection: str,
+    fields: dict = Body(...),
+    session: Session = Depends(get_session),
+    if_match: str | None = Header(default=None, alias="If-Match"),
+) -> dict:
+    """Append an item to a Develop collection; the server mints its id."""
+    return _develop_mutate(
+        session,
+        pid,
+        f"Develop: add to {collection}",
+        lambda doc: develop.add_item(doc, collection, fields)[0],
+        if_match,
+    )
+
+
+@router.patch("/{pid}/develop/{collection}/{item_id}", response_model=Project)
+def develop_update_item(
+    pid: str,
+    collection: str,
+    item_id: str,
+    fields: dict = Body(...),
+    session: Session = Depends(get_session),
+    if_match: str | None = Header(default=None, alias="If-Match"),
+) -> dict:
+    """Merge fields into one Develop item (id and createdAt are kept)."""
+    return _develop_mutate(
+        session,
+        pid,
+        f"Develop: edit {collection}",
+        lambda doc: develop.update_item(doc, collection, item_id, fields),
+        if_match,
+    )
+
+
+@router.delete("/{pid}/develop/{collection}/{item_id}", response_model=Project)
+def develop_delete_item(
+    pid: str,
+    collection: str,
+    item_id: str,
+    session: Session = Depends(get_session),
+    if_match: str | None = Header(default=None, alias="If-Match"),
+) -> dict:
+    """Remove one Develop item. Board cards made from it keep their text."""
+    return _develop_mutate(
+        session,
+        pid,
+        f"Develop: remove from {collection}",
+        lambda doc: develop.delete_item(doc, collection, item_id),
+        if_match,
     )

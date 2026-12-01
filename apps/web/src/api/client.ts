@@ -4,6 +4,8 @@ import type {
   ChangeSet,
   ConsistencyFlag,
   CraftLevel,
+  DevelopEntryCollection,
+  DevelopProfile,
   InitialSceneSkeletonCandidate,
   LedgerExtraction,
   LedgerFact,
@@ -582,4 +584,99 @@ export function createSceneSkeletonChangeSet(
  * they are looking at a demo and believing it is their script. */
 export function getLlmMode(): Promise<{ status: string; llmMode: string }> {
   return getJson<{ status: string; llmMode: string }>('/health')
+}
+
+// ── Develop workspace (T13.1, data contract §1b / §4 Develop) ────────────
+// Every call returns the updated `Project`; ids are minted by the server.
+
+/** Collections the generic Develop routes accept (entries, places, palettes,
+ * board cards). */
+export type DevelopCollection =
+  DevelopEntryCollection | 'places' | 'palettes' | 'cards'
+
+/** `POST /projects/{pid}/develop/{collection}` — append an item. */
+export function addDevelopItem(
+  projectId: string,
+  collection: DevelopCollection,
+  fields: Record<string, unknown>,
+  opts?: IfMatchOpts,
+): Promise<Project> {
+  return postJson<Project>(
+    `/projects/${projectId}/develop/${collection}`,
+    fields,
+    opts,
+  )
+}
+
+/** `PATCH /projects/{pid}/develop/{collection}/{id}` — merge fields. */
+export function updateDevelopItem(
+  projectId: string,
+  collection: DevelopCollection,
+  itemId: string,
+  fields: Record<string, unknown>,
+  opts?: IfMatchOpts,
+): Promise<Project> {
+  return patchJson<Project>(
+    `/projects/${projectId}/develop/${collection}/${itemId}`,
+    fields,
+    opts,
+  )
+}
+
+/** `DELETE /projects/{pid}/develop/{collection}/{id}`. */
+export async function deleteDevelopItem(
+  projectId: string,
+  collection: DevelopCollection,
+  itemId: string,
+  opts?: IfMatchOpts,
+): Promise<Project> {
+  const res = await fetch(
+    `${BASE}/projects/${projectId}/develop/${collection}/${itemId}`,
+    { method: 'DELETE', headers: ifMatchHeaders(opts) },
+  )
+  if (!res.ok) throw await toApiError(res)
+  return (await res.json()) as Project
+}
+
+/** `POST /projects/{pid}/develop/people` — new character + profile. */
+export function addDevelopPerson(
+  projectId: string,
+  name: string,
+  profile: Partial<DevelopProfile> = {},
+  opts?: IfMatchOpts,
+): Promise<Project> {
+  return postJson<Project>(
+    `/projects/${projectId}/develop/people`,
+    { name, profile },
+    opts,
+  )
+}
+
+/** `PATCH /projects/{pid}/develop/people/{cid}` — merge profile fields
+ * (the profile is created on first edit). */
+export function updateDevelopProfile(
+  projectId: string,
+  characterId: string,
+  fields: Partial<DevelopProfile>,
+  opts?: IfMatchOpts,
+): Promise<Project> {
+  return patchJson<Project>(
+    `/projects/${projectId}/develop/people/${characterId}`,
+    fields,
+    opts,
+  )
+}
+
+/** `PATCH /projects/{pid}/develop/{spark|setting|tone}` — merge fields. */
+export function updateDevelopSingleton(
+  projectId: string,
+  name: 'spark' | 'setting' | 'tone',
+  fields: Record<string, unknown>,
+  opts?: IfMatchOpts,
+): Promise<Project> {
+  return patchJson<Project>(
+    `/projects/${projectId}/develop/${name}`,
+    fields,
+    opts,
+  )
 }
