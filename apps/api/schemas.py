@@ -1058,6 +1058,50 @@ class ProjectRestoreRequest(_Base):
     snapshot_id: Id
 
 
+# ── Account (T12.1, data contract §4 "Account") ──
+
+
+class AppMode(StrEnum):
+    """`TABLEREAD_MODE`: one implicit local writer, or signed-in writers."""
+
+    local = "local"
+    hosted = "hosted"
+
+
+class LlmMode(StrEnum):
+    real = "real"
+    mock = "mock"
+    unconfigured = "unconfigured"
+
+
+class Me(_Base):
+    """GET /me — who is signed in. `email` is None in local mode."""
+
+    mode: AppMode
+    email: str | None
+    has_api_key: bool
+    key_hint: str | None
+    llm_mode: LlmMode
+
+
+class SignInLinkRequest(_Base):
+    """POST /auth/link — email me a sign-in link."""
+
+    email: str = Field(min_length=3, max_length=254)
+
+
+class SignInTokenRequest(_Base):
+    """POST /auth/peek and /auth/verify — the token from the link."""
+
+    token: str = Field(min_length=1, max_length=200)
+
+
+class SignInLinkPeek(_Base):
+    """POST /auth/peek — whose link this is, without using it up."""
+
+    email: str
+
+
 # ─────────────────────────────────────────────────────────────────────────
 # §2. Generation / Review types
 # ─────────────────────────────────────────────────────────────────────────

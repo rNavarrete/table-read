@@ -22,7 +22,7 @@ endif
 # PATH it cached before the export above ran — so plain `npm ...` lines still
 # fail to resolve even though PATH is correct. `env` forces a real lookup.
 
-.PHONY: dev test lint check-contract check-gaps test-api test-js lint-api lint-js seed e2e evals evals-dry
+.PHONY: dev test lint check-contract check-gaps test-api test-js lint-api lint-js seed e2e e2e-hosted evals evals-dry
 
 $(VENV_BIN)/activate: $(API_DIR)/requirements.txt $(API_DIR)/requirements-dev.txt
 	$(PYTHON) -m venv $(API_DIR)/.venv
@@ -94,6 +94,13 @@ seed: $(VENV_BIN)/activate
 e2e: $(VENV_BIN)/activate $(NODE_MARKER)
 	env npm exec --workspace=$(WEB_DIR) -- playwright install chromium
 	env npm run e2e --workspace=$(WEB_DIR)
+
+# Hosted-mode e2e (T12.1): the api in TABLEREAD_MODE=hosted serving the
+# built web app, signing in through the dev link. Separate servers and
+# config from `make e2e`, whose specs stay on local mode.
+e2e-hosted: $(VENV_BIN)/activate $(NODE_MARKER)
+	env npm exec --workspace=$(WEB_DIR) -- playwright install chromium
+	env npm run e2e:hosted --workspace=$(WEB_DIR)
 
 # LLM eval suite (T6.1, test plan §3). Constructs the real AnthropicClient via
 # the sanctioned factory (hard rule 1 permits this for `make evals`) plus a

@@ -30,6 +30,8 @@ const WEB_PORT = Number(process.env.E2E_WEB_PORT ?? 5173)
  */
 export default defineConfig({
   testDir: __dirname,
+  // Hosted mode (sign-in) has its own config and servers: hosted/.
+  testIgnore: 'hosted/**',
   timeout: 30_000,
   fullyParallel: false,
   workers: 1,

@@ -58,6 +58,10 @@ const SCHEMA_NAMES = [
   'ProjectImportCreateRequest',
   'SnapshotSummary',
   'ProjectRestoreRequest',
+  'Me',
+  'SignInLinkRequest',
+  'SignInTokenRequest',
+  'SignInLinkPeek',
   // §2
   'BeatCandidate',
   'ImpactedObject',

@@ -77,6 +77,11 @@ Tokens are 32 random bytes (`secrets`). Only their SHA-256 is stored. No new dep
 - **Dashboard header.** The hard-coded "RN" avatar becomes the signed-in writer's initials with a menu: their email · **Settings** · **Sign out**. The dashboard's dead Settings button opens the account settings.
 - **Signed out.** Any page sends you to `/signin`. After sign-in you return to the page you asked for.
 
+**As built (T12.1 PR), three refinements of the calls above:**
+- The link is `/signin/confirm#token=…`, a fragment rather than a query string. Browsers never send a fragment to the server, so the token can't land in the access log or a proxy's log.
+- The confirm page reads whose link it is from `POST /api/v1/auth/peek {token}`, which changes nothing; only **Sign in** (`/auth/verify`) uses the link.
+- The account is created when the link is first used, not when it's requested, so a mistyped address leaves no account behind. Requesting a link still answers the same for every address.
+
 ## T12.2 Private projects (ownership everywhere)
 
 **Owner columns.** `projects.owner_user_id` and `import_runs.owner_user_id` are added by `ALTER TABLE` like the existing columns. They stay nullable so existing local databases load.
