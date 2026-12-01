@@ -16,7 +16,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 API_DIR="$(cd "$SCRIPT_DIR/../../api" && pwd)"
-DB_FILE="$(mktemp -u -t tableread-e2e).db"
+DB_FILE="$(mktemp -u -t tableread-e2e.XXXXXX).db"
 
 export DATABASE_URL="sqlite:///$DB_FILE"
 # Beside the disposable DB, never the dev server's apps/api/logs/.
