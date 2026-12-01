@@ -271,6 +271,9 @@ def test_raising_the_limit_is_not_a_changed_request():
 
 
 def test_a_limit_must_be_positive(db_session):
+    # A configured client, so the 422 comes from the body, not a 503 for a
+    # missing client (which FastAPI resolves first).
+    _use(MockLlmClient())
     body = {"title": "T", "source": {"format": "text", "content": "x"}, "maxCostUsd": 0}
     response = client.post(URL, json=body, headers={"Idempotency-Key": "k-a305"})
     assert response.status_code == 422
