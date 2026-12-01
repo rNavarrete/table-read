@@ -1,7 +1,20 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { ApiError } from '../api/errors'
-import { rememberNext, requestSignInLink } from './api'
-import { LINK_EXPIRED, SignInLayout, primaryButton } from './SignInLayout'
+import {
+  getSignInMethods,
+  googleSignInUrl,
+  rememberNext,
+  requestSignInLink,
+} from './api'
+import {
+  LINK_EXPIRED,
+  SignInLayout,
+  primaryButton,
+  secondaryButton,
+} from './SignInLayout'
+
+export const GOOGLE_FAILED =
+  "Google sign-in didn't finish. Try again, or use an email link."
 
 /** Seconds before "Send another" appears (sign-in design, T12.1 UI). */
 export const RESEND_DELAY_SECONDS = 30
@@ -28,9 +41,21 @@ function messageFor(error: unknown): string {
 export function SignInScreen() {
   const params = new URLSearchParams(window.location.search)
   const expired = params.get('expired') === '1'
+  const googleFailed = params.get('error') === 'google'
   const next = params.get('next')
   const [email, setEmail] = useState('')
   const [state, setState] = useState<State>({ step: 'form', error: null })
+  const [google, setGoogle] = useState(false)
+
+  useEffect(() => {
+    let live = true
+    void getSignInMethods().then((methods) => {
+      if (live) setGoogle(methods.google === true)
+    })
+    return () => {
+      live = false
+    }
+  }, [])
 
   const sentTo = state.step === 'sent' ? state.email : null
   const canResend = state.step === 'sent' && state.canResend
@@ -109,21 +134,35 @@ export function SignInScreen() {
       <p className="mt-2 text-13 leading-6 text-tr-text-secondary">
         We&apos;ll email you a link. No password needed.
       </p>
-      {expired ? (
+      {expired || googleFailed ? (
         <p
           role="status"
           className="mt-4 rounded-card bg-tr-surface-clay px-3 py-2 text-13 text-tr-text-secondary"
         >
-          {LINK_EXPIRED}
+          {expired ? LINK_EXPIRED : GOOGLE_FAILED}
         </p>
       ) : null}
-      <form className="mt-6" onSubmit={handleSubmit} noValidate>
+      {google ? (
+        <>
+          <a href={googleSignInUrl(next)} className={`${secondaryButton} mt-6`}>
+            Continue with Google
+          </a>
+          <p className="mt-5 text-center text-12 text-tr-text-muted">
+            or use your email
+          </p>
+        </>
+      ) : null}
+      <form
+        className={google ? 'mt-3' : 'mt-6'}
+        onSubmit={handleSubmit}
+        noValidate
+      >
         <label className="block text-13 font-medium text-tr-text-secondary">
           Email
           <input
             type="email"
             autoComplete="email"
-            autoFocus
+            autoFocus={!google}
             value={email}
             onChange={(event) => setEmail(event.target.value)}
             aria-invalid={error !== null}

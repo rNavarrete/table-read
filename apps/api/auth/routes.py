@@ -3,10 +3,14 @@
 
 from __future__ import annotations
 
+import secrets
+from urllib.parse import quote
+
 from fastapi import APIRouter, Depends, Query, Request, Response
+from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy.orm import Session
 
-from auth import config, keys
+from auth import config, google, keys
 from auth.deps import current_user
 from auth.email import EmailUnavailable, dev_last_link, send_sign_in_link
 from auth.gate import session_cookie_header
@@ -15,10 +19,12 @@ from auth.service import (
     LinkExpired,
     SignedInUser,
     Throttled,
+    UnverifiedEmail,
     create_login_link,
     end_session,
     normalize_email,
     peek_link,
+    sign_in_with_identity,
     verify_link,
 )
 from errors import ApiError
@@ -28,6 +34,7 @@ from schemas import (
     Me,
     SignInLinkPeek,
     SignInLinkRequest,
+    SignInMethods,
     SignInTokenRequest,
 )
 from storage.db import get_session
@@ -122,6 +129,98 @@ def dev_link(email: str = Query(...)) -> dict:
     if link is None:
         raise ApiError(404, "NOT_FOUND", "no link has been sent to that address")
     return {"link": link}
+
+
+@auth_router.get("/methods", response_model=SignInMethods)
+def sign_in_methods() -> SignInMethods:
+    """What the sign-in page offers besides an email link."""
+    return SignInMethods(google=google.enabled())
+
+
+# ── Continue with Google ─────────────────────────────────────────────────
+
+
+def _google_only() -> None:
+    if not google.enabled():
+        raise ApiError(404, "NOT_FOUND", "Google sign-in isn't set up here.")
+
+
+def _back_to_sign_in(next_path: str) -> RedirectResponse:
+    """Any failure: back to the sign-in page, which says so in one line."""
+    response = RedirectResponse(
+        f"/signin?error=google&next={quote(next_path, safe='')}", status_code=303
+    )
+    response.headers.append("set-cookie", google.flow_cookie_header(None))
+    return response
+
+
+@auth_router.get("/google/start", include_in_schema=False)
+def google_start(next: str | None = Query(default=None)) -> RedirectResponse:
+    _google_only()
+    flow = google.new_flow(next)
+    response = RedirectResponse(google.authorize_url(flow), status_code=303)
+    response.headers.append("set-cookie", google.flow_cookie_header(flow))
+    return response
+
+
+@auth_router.get("/google/callback", include_in_schema=False)
+def google_callback(
+    request: Request,
+    code: str | None = Query(default=None),
+    state: str | None = Query(default=None),
+    error: str | None = Query(default=None),
+    session: Session = Depends(get_session),
+) -> RedirectResponse:
+    _google_only()
+    flow = google.read_flow(request.cookies.get(google.FLOW_COOKIE))
+    if flow is None:
+        return _back_to_sign_in("/projects")
+    # `state` must match the cookie this browser got at the start, so a
+    # callback link someone else started can't sign this browser in.
+    if (
+        error is not None
+        or not code
+        or not state
+        or not secrets.compare_digest(state, flow.state)
+    ):
+        return _back_to_sign_in(flow.next_path)
+    try:
+        identity = google.exchange_code(code, flow)
+        new_session = sign_in_with_identity(
+            session,
+            provider=google.PROVIDER,
+            subject=identity.subject,
+            email=identity.email,
+            email_verified=identity.email_verified,
+        )
+    except (google.GoogleSignInFailed, UnverifiedEmail, InvalidEmail):
+        return _back_to_sign_in(flow.next_path)
+
+    target = flow.next_path
+    if not keys.has_working_key(session, new_session.user.id):
+        target = f"/settings?needsKey=1&next={quote(target, safe='')}"
+    response = RedirectResponse(target, status_code=303)
+    response.headers.append("set-cookie", session_cookie_header(new_session.token))
+    response.headers.append("set-cookie", google.flow_cookie_header(None))
+    return response
+
+
+@auth_router.get("/google/dev-authorize", include_in_schema=False)
+def google_dev_authorize(
+    state: str = Query(...),
+    code_challenge: str = Query(...),
+    email: str | None = Query(default=None),
+    verified: str | None = Query(default=None),
+) -> Response:
+    """The hosted e2e's stand-in for Google. 404 unless
+    `TABLEREAD_DEV_AUTH=1` and no real Google client is configured."""
+    if not (config.is_hosted() and google.enabled() and google.is_dev()):
+        raise ApiError(404, "NOT_FOUND", "not found")
+    if email is None:
+        return HTMLResponse(google.dev_authorize_page(state, code_challenge))
+    code = google.dev_code(email, verified=verified == "1", challenge=code_challenge)
+    query = f"code={quote(code, safe='')}&state={quote(state, safe='')}"
+    return RedirectResponse(f"{google.ROUTE_PREFIX}/callback?{query}", status_code=303)
 
 
 @me_router.get("/me", response_model=Me)

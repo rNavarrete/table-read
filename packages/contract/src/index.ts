@@ -1204,6 +1204,12 @@ export const SignInLinkPeek = z.object({
 })
 export type SignInLinkPeek = z.infer<typeof SignInLinkPeek>
 
+/** `GET /auth/methods` — what the sign-in page offers besides an email link. */
+export const SignInMethods = z.object({
+  google: z.boolean(),
+})
+export type SignInMethods = z.infer<typeof SignInMethods>
+
 // ── Your API key (T12.3, data contract §4 "Account") ──
 
 /** Whether the writer's stored Anthropic key last worked. */

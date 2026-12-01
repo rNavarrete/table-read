@@ -1102,6 +1102,12 @@ class SignInLinkPeek(_Base):
     email: str
 
 
+class SignInMethods(_Base):
+    """GET /auth/methods — what the sign-in page offers besides an email link."""
+
+    google: bool
+
+
 # ── Your API key (T12.3, data contract §4 "Account") ──
 
 

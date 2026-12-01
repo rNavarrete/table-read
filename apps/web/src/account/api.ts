@@ -1,7 +1,7 @@
 // Sign-in (T12.1, data contract §4 "Account"). Bare `fetch`, like
 // useLlmMode, so screens whose tests module-mock api/client needn't know
 // about it.
-import type { ApiKeyState, Me, SignInLinkPeek } from 'contract'
+import type { ApiKeyState, Me, SignInLinkPeek, SignInMethods } from 'contract'
 import { toApiError } from '../api/errors'
 
 const BASE = '/api/v1'
@@ -20,6 +20,23 @@ export async function getMe(): Promise<Me> {
   const res = await fetch(`${BASE}/me`)
   if (!res.ok) throw await toApiError(res, { redirectWhenSignedOut: false })
   return (await res.json()) as Me
+}
+
+/** What the sign-in page offers besides an email link. Nothing extra when
+ *  the server can't say. */
+export async function getSignInMethods(): Promise<SignInMethods> {
+  try {
+    const res = await fetch(`${BASE}/auth/methods`)
+    if (!res.ok) return { google: false }
+    return (await res.json()) as SignInMethods
+  } catch {
+    return { google: false }
+  }
+}
+
+/** A full-page navigation: the server sends the writer on to Google. */
+export function googleSignInUrl(next: string | null): string {
+  return `${BASE}/auth/google/start?next=${encodeURIComponent(safeNext(next))}`
 }
 
 export async function requestSignInLink(email: string): Promise<void> {

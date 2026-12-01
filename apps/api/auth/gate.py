@@ -41,6 +41,10 @@ PUBLIC_API_PATHS = frozenset(
         "/api/v1/auth/verify",
         "/api/v1/auth/signout",
         "/api/v1/auth/dev-last-link",
+        "/api/v1/auth/methods",
+        "/api/v1/auth/google/start",
+        "/api/v1/auth/google/callback",
+        "/api/v1/auth/google/dev-authorize",
     }
 )
 
