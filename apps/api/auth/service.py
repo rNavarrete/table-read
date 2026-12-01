@@ -14,7 +14,7 @@ import uuid
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
-from sqlalchemy import func, select, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session
 
 from auth import config
@@ -185,7 +185,14 @@ class UnverifiedEmail(Exception):
 
 
 def sign_in_with_identity(
-    db: Session, *, provider: str, subject: str, email: str, email_verified: bool
+    db: Session,
+    *,
+    provider: str,
+    subject: str,
+    email: str,
+    email_verified: bool,
+    name: str | None = None,
+    picture: str | None = None,
 ) -> NewSession:
     """Sign in with another provider's identity (Google).
 
@@ -220,7 +227,111 @@ def sign_in_with_identity(
         else:
             identity.user_id = user.id
     identity.last_sign_in_at = now
+    _fill_profile(user, name, picture)
     return _start_session(db, user, now)
+
+
+def _fill_profile(user: UserRow, name: str | None, picture: str | None) -> None:
+    """A name the writer chose is theirs; the provider's only fills a blank.
+    The photo follows the provider's current one."""
+    if name and not user.display_name:
+        user.display_name = name
+    if picture:
+        user.avatar_url = picture
+
+
+class IdentityTaken(Exception):
+    """That provider account already signs in to another writer."""
+
+
+def link_identity(
+    db: Session,
+    user_id: str,
+    *,
+    provider: str,
+    subject: str,
+    name: str | None = None,
+    picture: str | None = None,
+) -> None:
+    """Add a sign-in method to a signed-in writer (Account page). The writer
+    is already proven, so the provider's address needn't match theirs."""
+    now = _utcnow()
+    identity = db.scalar(
+        select(UserIdentityRow).where(
+            UserIdentityRow.provider == provider, UserIdentityRow.subject == subject
+        )
+    )
+    if identity is not None and identity.user_id != user_id:
+        raise IdentityTaken()
+    # One identity per provider per writer: linking another Google account
+    # replaces the first.
+    for old in db.scalars(
+        select(UserIdentityRow).where(
+            UserIdentityRow.user_id == user_id,
+            UserIdentityRow.provider == provider,
+            UserIdentityRow.subject != subject,
+        )
+    ):
+        db.delete(old)
+    if identity is None:
+        db.add(
+            UserIdentityRow(
+                id=f"identity-{uuid.uuid4().hex}",
+                user_id=user_id,
+                provider=provider,
+                subject=subject,
+                created_at=now,
+                last_sign_in_at=now,
+            )
+        )
+    user = db.get(UserRow, user_id)
+    if user is not None:
+        _fill_profile(user, name, picture)
+    db.commit()
+
+
+def unlink_identity(db: Session, user_id: str, provider: str) -> None:
+    """Email links always work for the account's address, so removing a
+    provider never locks a writer out."""
+    db.execute(
+        delete(UserIdentityRow).where(
+            UserIdentityRow.user_id == user_id, UserIdentityRow.provider == provider
+        )
+    )
+    db.commit()
+
+
+def has_identity(db: Session, user_id: str, provider: str) -> bool:
+    return (
+        db.scalar(
+            select(UserIdentityRow.id).where(
+                UserIdentityRow.user_id == user_id, UserIdentityRow.provider == provider
+            )
+        )
+        is not None
+    )
+
+
+def session_count(db: Session, user_id: str) -> int:
+    return db.scalar(
+        select(func.count())
+        .select_from(SessionRow)
+        .where(SessionRow.user_id == user_id, SessionRow.expires_at > _utcnow())
+    )
+
+
+def end_all_sessions(db: Session, user_id: str) -> None:
+    """Sign out everywhere, this browser included."""
+    db.execute(delete(SessionRow).where(SessionRow.user_id == user_id))
+    db.commit()
+
+
+def set_display_name(db: Session, user_id: str, raw: str) -> None:
+    user = db.get(UserRow, user_id)
+    if user is None:
+        return
+    user.display_name = " ".join(raw.split())[:80] or None
+    db.commit()
 
 
 def check_session(db: Session, token: str | None) -> SessionCheck | None:
@@ -258,6 +369,13 @@ def _hour() -> timedelta:
 
 
 __all__ = [
+    "IdentityTaken",
+    "end_all_sessions",
+    "has_identity",
+    "link_identity",
+    "session_count",
+    "set_display_name",
+    "unlink_identity",
     "InvalidEmail",
     "LinkExpired",
     "NewSession",

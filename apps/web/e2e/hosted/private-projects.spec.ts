@@ -15,7 +15,7 @@ async function signIn(page: Page, email: string) {
   const { link } = (await res.json()) as { link: string }
   await page.goto(link)
   await page.getByRole('button', { name: 'Sign in' }).click()
-  await expect(page).toHaveURL(/\/settings/)
+  await expect(page).toHaveURL(/\/account/)
 }
 
 test("a writer never sees another writer's project", async ({

@@ -1,7 +1,13 @@
 // Sign-in (T12.1, data contract §4 "Account"). Bare `fetch`, like
 // useLlmMode, so screens whose tests module-mock api/client needn't know
 // about it.
-import type { ApiKeyState, Me, SignInLinkPeek, SignInMethods } from 'contract'
+import type {
+  AccountSignIn,
+  ApiKeyState,
+  Me,
+  SignInLinkPeek,
+  SignInMethods,
+} from 'contract'
 import { toApiError } from '../api/errors'
 
 const BASE = '/api/v1'
@@ -89,7 +95,7 @@ export function takeNext(): string {
 export function initialsFor(email: string | null | undefined): string {
   if (!email) return ''
   const local = email.split('@')[0] ?? ''
-  const parts = local.split(/[._+-]+/).filter(Boolean)
+  const parts = local.split(/[\s._+-]+/).filter(Boolean)
   const letters =
     parts.length >= 2 ? parts[0][0] + parts[1][0] : local.slice(0, 2)
   return letters.toUpperCase()
@@ -121,5 +127,48 @@ export async function removeApiKey(): Promise<void> {
 /** Where account settings live: the /settings page when signed in to a
  * hosted Table Read; null when running locally (no account). */
 export function settingsHref(me: Me | null): string | null {
-  return me?.mode === 'hosted' ? '/settings' : null
+  return me?.mode === 'hosted' ? '/account' : null
+}
+
+// ── The Account page ──
+
+async function send(method: string, path: string, body?: unknown) {
+  const res = await fetch(`${BASE}${path}`, {
+    method,
+    headers: { 'Content-Type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  })
+  if (!res.ok) throw await toApiError(res, { redirectWhenSignedOut: true })
+  return res
+}
+
+export async function updateProfile(displayName: string): Promise<Me> {
+  return (await (
+    await send('PATCH', '/account/profile', { displayName })
+  ).json()) as Me
+}
+
+export async function getAccountSignIn(): Promise<AccountSignIn> {
+  return (await (await send('GET', '/account/sign-in')).json()) as AccountSignIn
+}
+
+export async function unlinkGoogle(): Promise<AccountSignIn> {
+  return (await (
+    await send('DELETE', '/account/sign-in/google')
+  ).json()) as AccountSignIn
+}
+
+export async function signOutEverywhere(): Promise<void> {
+  await send('POST', '/account/sessions/sign-out-everywhere')
+}
+
+/** A full-page navigation to Google that adds it to this account. */
+export const GOOGLE_LINK_URL = `${BASE}/auth/google/start?next=%2Faccount&link=1`
+
+/** What the Account page says on coming back from linking Google. */
+export const GOOGLE_OUTCOME_COPY: Record<string, string> = {
+  linked: 'Google is linked. You can sign in with it from now on.',
+  taken:
+    'That Google account already signs in to another Table Read account, so it wasn’t linked.',
+  failed: 'Linking Google didn’t finish. Try again.',
 }

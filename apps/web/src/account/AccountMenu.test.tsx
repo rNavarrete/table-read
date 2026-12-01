@@ -11,6 +11,8 @@ const hostedMe: Me = {
   hasApiKey: false,
   keyHint: null,
   llmMode: 'real',
+  displayName: null,
+  avatarUrl: null,
 }
 
 const localMe: Me = { ...hostedMe, mode: 'local', email: null }
@@ -35,7 +37,7 @@ afterEach(() => {
 })
 
 describe('AccountMenu', () => {
-  it("shows the writer's initials and opens email, Settings, Sign out", () => {
+  it("shows the writer's initials and opens email, Account, Sign out", () => {
     const onOpenSettings = vi.fn()
     render(<AccountMenu me={hostedMe} onOpenSettings={onOpenSettings} />)
     const avatar = screen.getByRole('button', { name: 'Account menu' })
@@ -44,9 +46,9 @@ describe('AccountMenu', () => {
     fireEvent.click(avatar)
     expect(screen.getByText('rolando.navarrete@example.com'))
     const items = screen.getAllByRole('menuitem').map((el) => el.textContent)
-    expect(items).toEqual(['Settings', 'Sign out'])
+    expect(items).toEqual(['Account', 'Sign out'])
 
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Settings' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Account' }))
     expect(onOpenSettings).toHaveBeenCalledTimes(1)
     expect(screen.queryByRole('menu')).toBeNull()
   })

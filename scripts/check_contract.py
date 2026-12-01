@@ -103,6 +103,8 @@ SCHEMA_NAMES = [
     "SignInTokenRequest",
     "SignInLinkPeek",
     "SignInMethods",
+    "ProfileUpdateRequest",
+    "AccountSignIn",
     "ApiKeyState",
     "ApiKeySaveRequest",
     # §2

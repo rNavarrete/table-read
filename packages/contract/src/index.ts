@@ -1183,6 +1183,9 @@ export const Me = z.object({
   hasApiKey: z.boolean(),
   keyHint: z.string().nullable(),
   llmMode: z.enum(['real', 'mock', 'unconfigured']),
+  // The Account page's profile (hosted mode; null locally or until set).
+  displayName: z.string().nullable().default(null),
+  avatarUrl: z.string().nullable().default(null),
 })
 export type Me = z.infer<typeof Me>
 
@@ -1203,6 +1206,21 @@ export const SignInLinkPeek = z.object({
   email: z.string(),
 })
 export type SignInLinkPeek = z.infer<typeof SignInLinkPeek>
+
+/** `PATCH /account/profile` — the name shown for the writer. Blank clears it. */
+export const ProfileUpdateRequest = z.object({
+  displayName: z.string().max(80),
+})
+export type ProfileUpdateRequest = z.infer<typeof ProfileUpdateRequest>
+
+/** `GET /account/sign-in` — how the writer signs in, and where. */
+export const AccountSignIn = z.object({
+  email: z.string(),
+  googleAvailable: z.boolean(),
+  googleLinked: z.boolean(),
+  sessionCount: z.number().int().nonnegative(),
+})
+export type AccountSignIn = z.infer<typeof AccountSignIn>
 
 /** `GET /auth/methods` — what the sign-in page offers besides an email link. */
 export const SignInMethods = z.object({

@@ -287,6 +287,10 @@ class UserRow(Base):
     email: Mapped[str] = mapped_column(unique=True, index=True)
     created_at: Mapped[datetime] = mapped_column(default=_utcnow)
     last_sign_in_at: Mapped[datetime | None] = mapped_column(default=None)
+    # The Account page's profile: a name the writer chose (first filled from
+    # Google) and Google's photo, if they signed in with Google.
+    display_name: Mapped[str | None] = mapped_column(default=None)
+    avatar_url: Mapped[str | None] = mapped_column(default=None)
 
 
 class LoginTokenRow(Base):

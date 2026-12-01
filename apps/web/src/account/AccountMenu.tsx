@@ -9,7 +9,7 @@ export interface AccountMenuProps {
 
 /**
  * The dashboard's avatar (T12.1): the signed-in writer's initials, opening
- * a menu with their email, Settings and Sign out. Local mode has no
+ * a menu with their name and email, Account and Sign out. Local mode has no
  * account, so it shows "Running on this computer" and no Sign out.
  */
 export function AccountMenu({ me, onOpenSettings }: AccountMenuProps) {
@@ -18,7 +18,7 @@ export function AccountMenu({ me, onOpenSettings }: AccountMenuProps) {
   const [error, setError] = useState<string | null>(null)
   const rootRef = useRef<HTMLDivElement>(null)
   const hosted = me?.mode === 'hosted'
-  const initials = initialsFor(me?.email)
+  const initials = initialsFor(me?.displayName ?? me?.email)
 
   useEffect(() => {
     if (!open) return
@@ -76,6 +76,11 @@ export function AccountMenu({ me, onOpenSettings }: AccountMenuProps) {
           aria-label="Account"
           className="absolute right-0 z-20 mt-2 w-64 rounded-card border border-tr-border bg-tr-surface-raised p-2 shadow-lift"
         >
+          {hosted && me?.displayName ? (
+            <p className="truncate px-3 pt-2 text-13 font-medium text-tr-text-primary">
+              {me.displayName}
+            </p>
+          ) : null}
           <p className="truncate px-3 py-2 text-13 text-tr-text-muted">
             {hosted ? me?.email : 'Running on this computer'}
           </p>
@@ -89,7 +94,7 @@ export function AccountMenu({ me, onOpenSettings }: AccountMenuProps) {
             }}
             className="block w-full rounded-chip px-3 py-2 text-left text-13 text-tr-text-primary hover:bg-tr-surface-clay"
           >
-            Settings
+            Account
           </button>
           {hosted ? (
             <button

@@ -1082,6 +1082,9 @@ class Me(_Base):
     has_api_key: bool
     key_hint: str | None
     llm_mode: LlmMode
+    # The Account page's profile (hosted mode; None locally or until set).
+    display_name: str | None = None
+    avatar_url: str | None = None
 
 
 class SignInLinkRequest(_Base):
@@ -1100,6 +1103,21 @@ class SignInLinkPeek(_Base):
     """POST /auth/peek — whose link this is, without using it up."""
 
     email: str
+
+
+class ProfileUpdateRequest(_Base):
+    """PATCH /account/profile — the name shown for the writer. Blank clears it."""
+
+    display_name: str = Field(max_length=80)
+
+
+class AccountSignIn(_Base):
+    """GET /account/sign-in — how the writer signs in, and where."""
+
+    email: str
+    google_available: bool
+    google_linked: bool
+    session_count: int = Field(ge=0)
 
 
 class SignInMethods(_Base):
