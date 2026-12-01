@@ -19,6 +19,10 @@ export TABLEREAD_MODE=hosted
 export TABLEREAD_DEV_AUTH=1
 export TABLEREAD_APP_ORIGIN="http://localhost:$PORT"
 export TABLEREAD_WEB_DIST="$WEB_DIR/dist"
+# A throwaway master key for this run's encrypted API keys (T12.3). Key
+# checks never reach Anthropic under TABLEREAD_DEV_AUTH=1 (auth/keys.py).
+TABLEREAD_KEY_ENCRYPTION_KEY="$(head -c 32 /dev/urandom | base64)"
+export TABLEREAD_KEY_ENCRYPTION_KEY
 unset ANTHROPIC_API_KEY RESEND_API_KEY
 
 cd "$WEB_DIR"

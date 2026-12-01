@@ -9,14 +9,18 @@ from sqlalchemy import delete
 
 from auth import email as auth_email
 from storage.db import Base, SessionLocal, engine
-from storage.models import LoginTokenRow, SessionRow, UserRow
+from storage.models import ApiKeyRow, LoginTokenRow, SessionRow, UserRow
 
 ORIGIN = "https://app.example.test"
+# 32 bytes, base64: the host secret writers' keys are encrypted under.
+MASTER_KEY = "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY="
+TEST_API_KEY = "sk-ant-api03-test-key-for-table-read-AbCd"
 
 
 def clear_accounts() -> None:
     Base.metadata.create_all(bind=engine)
     with SessionLocal() as db:
+        db.execute(delete(ApiKeyRow))
         db.execute(delete(SessionRow))
         db.execute(delete(LoginTokenRow))
         db.execute(delete(UserRow))
@@ -29,6 +33,7 @@ def set_hosted(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("TABLEREAD_APP_ORIGIN", ORIGIN)
     monkeypatch.setenv("TABLEREAD_DEV_AUTH", "1")
     monkeypatch.delenv("RESEND_API_KEY", raising=False)
+    monkeypatch.setenv("TABLEREAD_KEY_ENCRYPTION_KEY", MASTER_KEY)
 
 
 def hosted_client() -> TestClient:
@@ -57,3 +62,10 @@ def sign_in(client: TestClient, email: str = "writer@example.com") -> str:
 
     with SessionLocal() as db:
         return db.scalar(select(UserRow.id).where(UserRow.email == email.lower()))
+
+
+def give_key(client: TestClient, api_key: str = TEST_API_KEY) -> None:
+    """Save a working key for `client`'s writer (validated by the dev
+    transport that `TABLEREAD_DEV_AUTH=1` selects: no network)."""
+    res = client.put("/api/v1/account/api-key", json={"apiKey": api_key})
+    assert res.status_code == 200, res.text

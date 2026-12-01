@@ -19,6 +19,8 @@ import { ModeSwitcher, type Mode } from './ModeSwitcher'
 import { navigateToMode, navigateToProjects } from './modeNavigation'
 import { SettingsPanel } from './SettingsPanel'
 import { Toast } from './Toast'
+import { KeyRequiredBanner } from '../account/KeyRequiredBanner'
+import { useMe } from '../account/useMe'
 
 export interface AppShellProps {
   projectTitle: string
@@ -102,6 +104,8 @@ export function AppShell({
   // Without this the app looks identical whether its analysis is real or
   // fixture data — see api/client.getLlmMode.
   const [llmMode, setLlmMode] = useState<string | null>(null)
+  // T12.3: hosted mode says when the writer's own key is missing instead.
+  const me = useMe()
   const [busy, setBusy] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
   const [historyOpen, setHistoryOpen] = useState(false)
@@ -286,7 +290,8 @@ export function AppShell({
 
   return (
     <div className="flex h-screen flex-col bg-tr-surface-page">
-      {llmMode === 'mock' ? (
+      <KeyRequiredBanner me={me} />
+      {llmMode === 'mock' && me?.mode !== 'hosted' ? (
         <div
           role="status"
           className="flex items-center justify-center gap-2 border-b border-tr-border bg-tr-warning-subtle px-6 py-2 text-12 text-tr-text-primary"

@@ -40,10 +40,30 @@ test('signs in with an emailed link, then signs out', async ({
   expect(page.url()).not.toContain('token=')
 
   await page.getByRole('button', { name: 'Sign in' }).click()
+
+  // T12.3: no key yet, so Settings first.
+  await expect(page).toHaveURL(/\/settings\?needsKey=1/)
+  await expect(
+    page.getByText('Table Read needs your Anthropic API key to work.'),
+  ).toBeVisible()
+  const keyField = page.getByLabel('Anthropic API key')
+  await keyField.fill('sk-ant-api03-e2e-invalid-key-0000')
+  await page.getByRole('button', { name: 'Add key' }).click()
+  await expect(page.getByRole('alert')).toHaveText(
+    "Anthropic didn't accept this key.",
+  )
+  await keyField.fill('sk-ant-api03-e2e-working-key-AbCd')
+  await page.getByRole('button', { name: 'Add key' }).click()
+  await expect(page.getByTestId('key-status')).toHaveText(
+    'Key ending AbCd · working',
+  )
+  await page.getByRole('link', { name: 'Continue' }).click()
+
   await expect(page).toHaveURL(/\/projects$/)
   await expect(
     page.getByRole('heading', { name: 'What are we writing?' }),
   ).toBeVisible()
+  await expect(page.getByTestId('key-required-banner')).toHaveCount(0)
 
   const avatar = page.getByRole('button', { name: 'Account menu' })
   await expect(avatar).toHaveText('WR')
@@ -72,7 +92,7 @@ test('a used link says it has expired', async ({ page, request }) => {
 
   await page.goto(link)
   await page.getByRole('button', { name: 'Sign in' }).click()
-  await expect(page).toHaveURL(/\/projects$/)
+  await expect(page).toHaveURL(/\/settings/)
 
   await page.goto(link)
   await expect(

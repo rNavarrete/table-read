@@ -62,6 +62,8 @@ const SCHEMA_NAMES = [
   'SignInLinkRequest',
   'SignInTokenRequest',
   'SignInLinkPeek',
+  'ApiKeyState',
+  'ApiKeySaveRequest',
   // §2
   'BeatCandidate',
   'ImpactedObject',

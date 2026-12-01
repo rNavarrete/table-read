@@ -8,7 +8,7 @@ import re
 
 import pytest
 from fastapi.routing import APIRoute
-from hosted_helpers import clear_accounts, hosted_client, set_hosted, sign_in
+from hosted_helpers import clear_accounts, give_key, hosted_client, set_hosted, sign_in
 from sqlalchemy import select, update
 
 from auth.ownership import OWNERSHIP_GATES
@@ -37,6 +37,9 @@ CHANGE_SET = "cs-own-1"
 UNGATED = {
     ("GET", "/api/v1/health"): "public",
     ("GET", "/api/v1/me"): "the caller's own account",
+    ("GET", "/api/v1/account/api-key"): "the caller's own key",
+    ("PUT", "/api/v1/account/api-key"): "the caller's own key",
+    ("DELETE", "/api/v1/account/api-key"): "the caller's own key",
     ("POST", "/api/v1/auth/link"): "sign-in",
     ("POST", "/api/v1/auth/peek"): "sign-in",
     ("POST", "/api/v1/auth/verify"): "sign-in",
@@ -123,6 +126,8 @@ def writers(monkeypatch, db_session):
     a, b = hosted_client(), hosted_client()
     a_id = sign_in(a, "a@example.com")
     sign_in(b, "b@example.com")
+    give_key(a)
+    give_key(b)
     db_session.execute(update(ProjectRow).where(ProjectRow.id == PID).values(owner_user_id=a_id))
     db_session.commit()
     return a, b, a_id

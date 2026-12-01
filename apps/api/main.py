@@ -7,7 +7,7 @@ from fastapi import FastAPI
 
 from auth.config import check_hosted_config
 from auth.gate import HostedGate
-from auth.routes import auth_router, me_router
+from auth.routes import account_router, auth_router, me_router
 from auth.web import web_router
 from errors import register_error_handlers
 from import_diagnostics import configure_import_diagnostics_logging
@@ -38,6 +38,7 @@ register_error_handlers(app)
 app.add_middleware(HostedGate)
 app.include_router(auth_router)
 app.include_router(me_router)
+app.include_router(account_router)
 app.include_router(router)
 app.include_router(ledger_router)
 app.include_router(flags_router)

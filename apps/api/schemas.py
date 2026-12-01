@@ -1102,6 +1102,31 @@ class SignInLinkPeek(_Base):
     email: str
 
 
+# ── Your API key (T12.3, data contract §4 "Account") ──
+
+
+class ApiKeyStatus(StrEnum):
+    ok = "ok"
+    invalid = "invalid"
+    out_of_credits = "out_of_credits"
+
+
+class ApiKeyState(_Base):
+    """GET/PUT /account/api-key. Never the key itself; `key_hint` is its
+    last 4 characters. All None when no key is stored."""
+
+    key_hint: str | None
+    status: ApiKeyStatus | None
+    last_validated_at: str | None
+    warning: str | None
+
+
+class ApiKeySaveRequest(_Base):
+    """PUT /account/api-key — add or replace the writer's key."""
+
+    api_key: str = Field(min_length=1, max_length=300)
+
+
 # ─────────────────────────────────────────────────────────────────────────
 # §2. Generation / Review types
 # ─────────────────────────────────────────────────────────────────────────

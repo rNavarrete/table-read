@@ -1,7 +1,7 @@
 // Sign-in (T12.1, data contract §4 "Account"). Bare `fetch`, like
 // useLlmMode, so screens whose tests module-mock api/client needn't know
 // about it.
-import type { Me, SignInLinkPeek } from 'contract'
+import type { ApiKeyState, Me, SignInLinkPeek } from 'contract'
 import { toApiError } from '../api/errors'
 
 const BASE = '/api/v1'
@@ -76,4 +76,33 @@ export function initialsFor(email: string | null | undefined): string {
   const letters =
     parts.length >= 2 ? parts[0][0] + parts[1][0] : local.slice(0, 2)
   return letters.toUpperCase()
+}
+
+// ── Your API key (T12.3) ──
+
+export async function getApiKey(): Promise<ApiKeyState> {
+  const res = await fetch(`${BASE}/account/api-key`)
+  if (!res.ok) throw await toApiError(res)
+  return (await res.json()) as ApiKeyState
+}
+
+export async function saveApiKey(apiKey: string): Promise<ApiKeyState> {
+  const res = await fetch(`${BASE}/account/api-key`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ apiKey }),
+  })
+  if (!res.ok) throw await toApiError(res)
+  return (await res.json()) as ApiKeyState
+}
+
+export async function removeApiKey(): Promise<void> {
+  const res = await fetch(`${BASE}/account/api-key`, { method: 'DELETE' })
+  if (!res.ok) throw await toApiError(res)
+}
+
+/** Where account settings live: the /settings page when signed in to a
+ * hosted Table Read; null when running locally (no account). */
+export function settingsHref(me: Me | null): string | null {
+  return me?.mode === 'hosted' ? '/settings' : null
 }

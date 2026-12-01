@@ -69,8 +69,16 @@ export function ConfirmSignInScreen() {
     if (!token) return
     setState({ step: 'signing-in', email })
     try {
-      await verifySignInLink(token)
-      window.location.assign(takeNext())
+      const me = await verifySignInLink(token)
+      const next = takeNext()
+      // T12.3: a hosted writer without a working key adds one first.
+      if (me.mode === 'hosted' && !me.hasApiKey) {
+        window.location.assign(
+          `/settings?needsKey=1&next=${encodeURIComponent(next)}`,
+        )
+      } else {
+        window.location.assign(next)
+      }
     } catch (error) {
       setState(
         isExpired(error)

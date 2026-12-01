@@ -1204,6 +1204,30 @@ export const SignInLinkPeek = z.object({
 })
 export type SignInLinkPeek = z.infer<typeof SignInLinkPeek>
 
+// ── Your API key (T12.3, data contract §4 "Account") ──
+
+/** Whether the writer's stored Anthropic key last worked. */
+export const ApiKeyStatus = z.enum(['ok', 'invalid', 'out_of_credits'])
+export type ApiKeyStatus = z.infer<typeof ApiKeyStatus>
+
+/** `GET`/`PUT /account/api-key`. Never carries the key itself: `keyHint`
+ * is its last 4 characters. All null when no key is stored. `warning` is
+ * set when the key was saved but Anthropic couldn't be reached to check
+ * it. */
+export const ApiKeyState = z.object({
+  keyHint: z.string().nullable(),
+  status: ApiKeyStatus.nullable(),
+  lastValidatedAt: z.string().nullable(),
+  warning: z.string().nullable(),
+})
+export type ApiKeyState = z.infer<typeof ApiKeyState>
+
+/** `PUT /account/api-key` — add or replace the writer's key. */
+export const ApiKeySaveRequest = z.object({
+  apiKey: z.string().min(1).max(300),
+})
+export type ApiKeySaveRequest = z.infer<typeof ApiKeySaveRequest>
+
 // ─────────────────────────────────────────────────────────────────────────
 // §2. Generation / Review types
 // ─────────────────────────────────────────────────────────────────────────
