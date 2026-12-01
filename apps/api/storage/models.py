@@ -315,3 +315,22 @@ class SessionRow(Base):
     created_at: Mapped[datetime] = mapped_column(default=_utcnow)
     expires_at: Mapped[datetime]
     last_seen_at: Mapped[datetime] = mapped_column(default=_utcnow)
+
+
+class ApiKeyRow(Base):
+    """A writer's own Anthropic API key (T12.3), encrypted with AES-GCM under
+    `TABLEREAD_KEY_ENCRYPTION_KEY` (auth/keys.py). The plain key is never
+    stored; `key_hint` is its last 4 characters, the only part that ever
+    leaves the server."""
+
+    __tablename__ = "api_keys"
+
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    # version byte + 12-byte nonce + AES-GCM ciphertext and tag.
+    ciphertext: Mapped[bytes]
+    key_hint: Mapped[str]
+    # "ok" | "invalid" | "out_of_credits" (T12.4 updates it on use).
+    status: Mapped[str] = mapped_column(default="ok")
+    created_at: Mapped[datetime] = mapped_column(default=_utcnow)
+    # None when Anthropic couldn't be reached to check it.
+    last_validated_at: Mapped[datetime | None] = mapped_column(default=None)

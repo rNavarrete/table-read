@@ -26,6 +26,7 @@ from sqlalchemy.orm import Session
 
 import develop
 from auth.deps import current_user
+from auth.key_gate import requires_key_to_change
 from auth.ownership import (
     owned_change_set,
     owned_fact,
@@ -104,26 +105,31 @@ _IMPORT_FORMATS = {"fountain", "text"}
 
 # T12.2: every router runs its ownership gate (auth/ownership.py) before any
 # route that takes a project or child id; tests/test_ownership.py fails if a
-# route escapes them.
+# route escapes them. T12.3: then, in hosted mode, changes need a working key
+# (auth/key_gate.py).
 router = APIRouter(
-    prefix="/api/v1/projects", tags=["projects"], dependencies=[Depends(owned_project)]
+    prefix="/api/v1/projects",
+    tags=["projects"],
+    dependencies=[Depends(owned_project), Depends(requires_key_to_change)],
 )
 ledger_router = APIRouter(
-    prefix="/api/v1/ledger", tags=["ledger"], dependencies=[Depends(owned_fact)]
+    prefix="/api/v1/ledger",
+    tags=["ledger"],
+    dependencies=[Depends(owned_fact), Depends(requires_key_to_change)],
 )
 # Top-level flag mutations (data contract §4): `POST /consistency-flags/{fid}/dismiss`
 # — not nested under `/projects/{pid}`, same shape as `/ledger/{factId}/*`.
 flags_router = APIRouter(
     prefix="/api/v1/consistency-flags",
     tags=["consistency-flags"],
-    dependencies=[Depends(owned_flag)],
+    dependencies=[Depends(owned_flag), Depends(requires_key_to_change)],
 )
 # Top-level Change Set mutations (data contract §4 Review): preview / apply /
 # discard / flag — not nested under `/projects/{pid}` (create stays nested).
 change_sets_router = APIRouter(
     prefix="/api/v1/change-sets",
     tags=["change-sets"],
-    dependencies=[Depends(owned_change_set)],
+    dependencies=[Depends(owned_change_set), Depends(requires_key_to_change)],
 )
 
 

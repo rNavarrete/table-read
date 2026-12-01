@@ -149,6 +149,14 @@ A project that isn't yours is **404, not 403**, so its existence never leaks. Ro
 - AI actions: Next Beat, Tune, Suggest, Check structure, Check craft, Narrative Map, Import's Analyze.
 - Nothing calls a model without a key, and nothing quietly uses another key.
 
+**As built (T12.3 PR):**
+- Routes are `GET`/`PUT`/`DELETE /api/v1/account/api-key`, hosted only. The master key is 32 bytes given as base64 or hex, and a hosted server won't start without it.
+- The ciphertext uses the writer's id as AES-GCM associated data, so a row copied onto another writer doesn't decrypt.
+- "Working key" means stored and not `invalid`. An `out_of_credits` key still allows edits, since adding credits doesn't change the key; T12.4 files those edits' skipped checks as notes.
+- The read-only gate is a router-level dependency after the ownership gate. Deleting a project stays allowed without a key.
+- In the app, a banner on the dashboard and every mode says "Table Read needs your Anthropic API key to make changes. Add it in Settings", and the server's 409 message says the same wherever an edit is refused. Relabelling each AI action ("Add your API key in Settings to use this") lands with T12.4's error messages.
+- Under `TABLEREAD_DEV_AUTH=1` (hosted e2e only), key checks never reach Anthropic: a key containing "invalid" is refused and any other is accepted.
+
 ## T12.4 Every AI call on the writer's key
 
 **Client.** `get_llm_client` keeps its name and signature, so every test override still works. It resolves the client per request:

@@ -73,8 +73,7 @@ def web_dist_dir() -> Path:
 def check_hosted_config() -> None:
     """Refuse to start a hosted server that would be unsafe or unusable.
 
-    Runs at startup. Local mode needs nothing new. T12.3 adds
-    `TABLEREAD_KEY_ENCRYPTION_KEY` to this list.
+    Runs at startup. Local mode needs nothing new.
     """
     if not is_hosted():
         return
@@ -83,6 +82,13 @@ def check_hosted_config() -> None:
         missing.append(ORIGIN_VAR)
     if not dev_auth_enabled() and not os.environ.get(RESEND_KEY_VAR):
         missing.append(RESEND_KEY_VAR)
+    # T12.3: writers' keys are encrypted under this; no plain-text fallback.
+    from auth.keys import ENCRYPTION_KEY_VAR, MasterKeyMissing, master_key
+
+    try:
+        master_key()
+    except MasterKeyMissing:
+        missing.append(f"{ENCRYPTION_KEY_VAR} (32 bytes, base64 or hex)")
     if missing:
         raise RuntimeError(
             "TABLEREAD_MODE=hosted needs " + ", ".join(missing) + " to be set"

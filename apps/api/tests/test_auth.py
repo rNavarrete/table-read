@@ -72,6 +72,7 @@ def test_hosted_startup_requires_origin_and_email(monkeypatch):
     monkeypatch.delenv("TABLEREAD_APP_ORIGIN", raising=False)
     monkeypatch.delenv("TABLEREAD_DEV_AUTH", raising=False)
     monkeypatch.delenv("RESEND_API_KEY", raising=False)
+    monkeypatch.delenv("TABLEREAD_KEY_ENCRYPTION_KEY", raising=False)
     with pytest.raises(RuntimeError) as exc:
         config.check_hosted_config()
     assert "TABLEREAD_APP_ORIGIN" in str(exc.value)
@@ -79,6 +80,12 @@ def test_hosted_startup_requires_origin_and_email(monkeypatch):
 
     monkeypatch.setenv("TABLEREAD_APP_ORIGIN", ORIGIN)
     monkeypatch.setenv("RESEND_API_KEY", "re_test")
+    monkeypatch.setenv("TABLEREAD_KEY_ENCRYPTION_KEY", "too-short")
+    with pytest.raises(RuntimeError) as exc:
+        config.check_hosted_config()
+    assert "TABLEREAD_KEY_ENCRYPTION_KEY" in str(exc.value)
+
+    monkeypatch.setenv("TABLEREAD_KEY_ENCRYPTION_KEY", "ab" * 32)
     config.check_hosted_config()
 
 

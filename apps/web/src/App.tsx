@@ -12,6 +12,7 @@ import { ReviewScreen } from './review/ReviewScreen'
 import { WriteScreen } from './write/WriteScreen'
 import { ConfirmSignInScreen } from './account/ConfirmSignInScreen'
 import { SignInScreen } from './account/SignInScreen'
+import { SettingsScreen } from './account/SettingsScreen'
 
 // No router (T0.1 scaffold; see main.tsx's /tokens switch for the same
 // precedent) — each mode adds its own pathname branch. ModeSwitcher's
@@ -23,6 +24,7 @@ function App() {
   const signInPath = path.replace(/(.)\/$/, '$1')
   if (signInPath === '/signin') return <SignInScreen />
   if (signInPath === '/signin/confirm') return <ConfirmSignInScreen />
+  if (signInPath === '/settings') return <SettingsScreen />
   let screen: ReactNode
   if (path === '/') {
     if (new URLSearchParams(window.location.search).has('project')) {

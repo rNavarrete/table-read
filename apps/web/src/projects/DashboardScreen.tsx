@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react'
 import type { ProjectSummary } from 'contract'
 import { listProjects } from '../api/client'
 import { AccountMenu } from '../account/AccountMenu'
+import { KeyRequiredBanner } from '../account/KeyRequiredBanner'
+import { settingsHref } from '../account/api'
 import { useMe } from '../account/useMe'
 import { SettingsPanel } from '../shell/SettingsPanel'
 import { RecipePicker } from '../onboarding/RecipePicker'
@@ -147,6 +149,11 @@ export function DashboardScreen() {
   const [isChooserOpen, setIsChooserOpen] = useState(false)
   const [isSettingsOpen, setIsSettingsOpen] = useState(false)
   const me = useMe()
+  function openSettings() {
+    const href = settingsHref(me)
+    if (href) window.location.assign(href)
+    else setIsSettingsOpen(true)
+  }
 
   useEffect(() => {
     let cancelled = false
@@ -206,6 +213,7 @@ export function DashboardScreen() {
 
   return (
     <div className="min-h-screen bg-tr-surface-page">
+      <KeyRequiredBanner me={me} />
       <header className="flex h-shell-height items-center gap-4 bg-tr-surface-sunken px-6">
         <a
           href="/projects"
@@ -223,7 +231,7 @@ export function DashboardScreen() {
           </button>
           <button
             type="button"
-            onClick={() => setIsSettingsOpen(true)}
+            onClick={openSettings}
             className="hover:text-tr-text-secondary"
           >
             Settings

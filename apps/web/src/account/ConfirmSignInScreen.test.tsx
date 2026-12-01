@@ -20,7 +20,7 @@ const expired = {
 const me = {
   mode: 'hosted',
   email: 'writer@example.com',
-  hasApiKey: false,
+  hasApiKey: true,
   keyHint: null,
   llmMode: 'real',
 }
@@ -83,6 +83,24 @@ describe('ConfirmSignInScreen', () => {
     )
     await waitFor(() =>
       expect(assign).toHaveBeenCalledWith('/plan?project=p-1'),
+    )
+  })
+
+  it('sends a writer without a key to Settings first', async () => {
+    localStorage.setItem('tableread.signin.next', '/plan?project=p-1')
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse(200, { email: 'writer@example.com' }))
+      .mockResolvedValueOnce(jsonResponse(200, { ...me, hasApiKey: false }))
+    render(<ConfirmSignInScreen />)
+
+    const button = await screen.findByRole('button', { name: 'Sign in' })
+    await act(async () => {
+      button.click()
+    })
+    await waitFor(() =>
+      expect(assign).toHaveBeenCalledWith(
+        '/settings?needsKey=1&next=%2Fplan%3Fproject%3Dp-1',
+      ),
     )
   })
 
