@@ -41,6 +41,9 @@ export function useProjectPatch(
   onConsistencyFlags?: (flags: ConsistencyFlag[]) => void,
 ) {
   const [error, setError] = useState<PatchErrorState | null>(null)
+  // T12.4: the last edit saved without its consistency check (the writer's
+  // key stopped working). Shown as a note; the edit itself is kept.
+  const [skippedCheck, setSkippedCheck] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
   const inFlightRef = useRef(false)
 
@@ -63,14 +66,17 @@ export function useProjectPatch(
         // returns {project, consistencyFlags}; patchProject normalizes both to
         // PatchResult. We adopt the authoritative `project` and hand any new
         // flags to the caller for Plan amber badges (T4.4a).
-        const { project: next, consistencyFlags } = await patchProject(
-          projectId,
-          ops,
-          { expectedHeadSnapshotId: before.headSnapshotId },
-        )
+        const {
+          project: next,
+          consistencyFlags,
+          checkSkipped,
+        } = await patchProject(projectId, ops, {
+          expectedHeadSnapshotId: before.headSnapshotId,
+        })
         setProject(next)
         onSaved?.(next)
         onConsistencyFlags?.(consistencyFlags)
+        setSkippedCheck(checkSkipped?.message ?? null)
         setPending(false)
         return true
       } catch (err) {
@@ -90,6 +96,14 @@ export function useProjectPatch(
   )
 
   const dismissError = useCallback(() => setError(null), [])
+  const dismissSkippedCheck = useCallback(() => setSkippedCheck(null), [])
 
-  return { patch, pending, error, dismissError }
+  return {
+    patch,
+    pending,
+    error,
+    dismissError,
+    skippedCheck,
+    dismissSkippedCheck,
+  }
 }

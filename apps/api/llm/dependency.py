@@ -33,6 +33,8 @@ import os
 from collections.abc import Callable
 from typing import Literal
 
+from fastapi import Request
+
 from errors import ApiError
 from llm.protocol import LlmClient
 
@@ -68,6 +70,20 @@ def resolve_client_mode() -> Literal["real", "mock"]:
     )
 
 
+def _hosted() -> bool:
+    from auth import config
+
+    return config.is_hosted()
+
+
+def hosted_uses_mock() -> bool:
+    """The hosted e2e (`TABLEREAD_DEV_AUTH=1` with the mock flag) runs
+    writers' calls on the mock; production never does."""
+    from auth import config
+
+    return config.dev_auth_enabled() and os.environ.get(MOCK_FLAG) == "1"
+
+
 def describe_client_mode() -> Literal["real", "mock", "unconfigured"]:
     """The configured mode, for reporting rather than dispatch.
 
@@ -82,6 +98,9 @@ def describe_client_mode() -> Literal["real", "mock", "unconfigured"]:
     persisted it — a Narrative Map run generated from the mock recorded a
     durable rejection that then blocked the real one.
     """
+    if _hosted():
+        # Every writer's calls run on their own key (T12.4).
+        return "mock" if hosted_uses_mock() else "real"
     if os.environ.get("ANTHROPIC_API_KEY"):
         return "real"
     if os.environ.get(MOCK_FLAG) == "1":
@@ -89,7 +108,7 @@ def describe_client_mode() -> Literal["real", "mock", "unconfigured"]:
     return "unconfigured"
 
 
-def get_llm_client_provider() -> Callable[[], LlmClient]:
+def get_llm_client_provider(request: Request) -> Callable[[], LlmClient]:
     """A zero-arg *provider* of the `LlmClient`, for a route that needs the
     model only on some code paths — PATCH `/projects/{pid}`: a structural-field
     edit triggers `scan_consistency`, a plain field edit does not (data contract
@@ -98,10 +117,45 @@ def get_llm_client_provider() -> Callable[[], LlmClient]:
     rename; injecting this provider defers that to the moment the route actually
     calls the model. Tests override THIS dependency to hand back a
     `lambda: MockLlmClient()` provider (hard rule 1)."""
-    return get_llm_client
+    return lambda: get_llm_client(request)
 
 
-def get_llm_client() -> LlmClient:
+def _writer_client(request: Request) -> LlmClient:
+    """Hosted mode (T12.4): the signed-in writer's own client. The server's
+    ANTHROPIC_API_KEY is never used for a writer."""
+    from auth import keys
+    from llm import writer_client
+    from storage.db import SessionLocal
+
+    user = getattr(request.state, "user", None)
+    if user is None:
+        raise ApiError(401, "UNAUTHENTICATED", "Sign in to continue.")
+
+    def load() -> tuple[str, str] | None:
+        with SessionLocal() as db:
+            row = keys.key_row(db, user.id)
+            if row is None:
+                return None
+            plain = keys.load_key(db, user.id)
+            return None if plain is None else (plain, str(row.status))
+
+    client = writer_client.client_for(user.id, load)
+    if client is None:
+        raise ApiError(409, "API_KEY_REQUIRED", keys.KEY_REQUIRED_MESSAGE)
+    if client.key_status == keys.KeyStatus.invalid:
+        # Anthropic already rejected this key; don't spend a call proving it
+        # again. Saving a new key starts a fresh client.
+        raise ApiError(
+            409, "API_KEY_INVALID", writer_client.KEY_REJECTED_MESSAGE
+        )
+    return client
+
+
+def get_llm_client(request: Request = None) -> LlmClient:  # type: ignore[assignment]
+    # FastAPI injects `request` by its annotation; local-mode callers (and
+    # tests) may call this with no request at all.
+    if _hosted():
+        return _writer_client(request)
     global _client
     if _client is None:
         if resolve_client_mode() == "real":

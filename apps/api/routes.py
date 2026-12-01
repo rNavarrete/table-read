@@ -17,7 +17,6 @@ import uuid
 from collections.abc import Callable
 from datetime import UTC
 
-import anthropic
 from fastapi import APIRouter, Body, Depends, File, Header, Query, Response, UploadFile
 from fastapi.responses import PlainTextResponse, StreamingResponse
 from pydantic import ValidationError
@@ -56,6 +55,7 @@ from drama_manager.narrative_map_runs import (
     create_or_resume_run,
     enqueue_run,
     mark_interrupted_run,
+    other_active_run,
     serialize_run,
 )
 from drama_manager.structure_checks import StructureCheckNotReady, run_structure_check
@@ -66,8 +66,14 @@ from fountain.export import breakdown_filename, to_breakdown_csv, to_fountain
 from fountain.parse import CoverageError
 from fountain.pipeline import run_import
 from llm.dependency import get_llm_client, get_llm_client_provider
-from llm.errors import LlmTimeoutError, SchemaInvalidLlmError
+from llm.errors import SchemaInvalidLlmError
 from llm.protocol import LlmClient
+from llm.writer_client import (
+    KEY_PROBLEM_CODES,
+    LLM_FAILURES,
+    SCAN_SKIPPED_MESSAGE,
+    llm_api_error,
+)
 from schemas import (
     BeatCandidate,
     ChangeSet,
@@ -421,6 +427,7 @@ def patch_project(
     except locks.LockViolation as exc:
         raise ApiError(409, "LOCKED_OBJECT", str(exc)) from exc
 
+    check_skipped: dict | None = None
     if scan.touches_structural_field(project.doc, new_doc):
         try:
             return scan.run_direct_edit_scan(
@@ -435,8 +442,17 @@ def patch_project(
             raise ApiError(409, "CONFLICT_STALE_HEAD", str(exc)) from exc
         except SchemaInvalidLlmError as exc:
             raise ApiError(502, "SCHEMA_INVALID_LLM", str(exc)) from exc
-        except (anthropic.APIError, LlmTimeoutError) as exc:
-            raise ApiError(503, "LLM_UNAVAILABLE", "the language model is unavailable") from exc
+        except LLM_FAILURES as exc:
+            error = llm_api_error(exc)
+            if error.code not in KEY_PROBLEM_CODES:
+                raise error from exc
+            check_skipped = _skipped_check(error)
+        except ApiError as exc:
+            # The writer's key stopped working between loading the page and
+            # saving (T12.4): resolving the client refused.
+            if exc.code not in KEY_PROBLEM_CODES:
+                raise
+            check_skipped = _skipped_check(exc)
 
     try:
         snapshots.mutate(
@@ -448,7 +464,17 @@ def patch_project(
         )
     except snapshots.StaleHead as exc:
         raise ApiError(409, "CONFLICT_STALE_HEAD", str(exc)) from exc
-    return session.get(ProjectRow, pid).doc
+    doc = session.get(ProjectRow, pid).doc
+    if check_skipped is not None:
+        return {"project": doc, "consistencyFlags": [], "checkSkipped": check_skipped}
+    return doc
+
+
+def _skipped_check(error: ApiError) -> dict:
+    """A structural edit saved without its consistency scan because the
+    writer's key stopped working mid-session (T12.4): the text is kept and the
+    response says the check didn't run, and why."""
+    return {"code": error.code, "message": SCAN_SKIPPED_MESSAGE}
 
 
 @router.delete("/{pid}", status_code=204)
@@ -629,10 +655,10 @@ def import_script(
         raise ApiError(400, "VALIDATION", str(exc)) from exc
     except SchemaInvalidLlmError as exc:
         raise ApiError(502, "SCHEMA_INVALID_LLM", str(exc)) from exc
-    except (anthropic.APIError, LlmTimeoutError) as exc:
+    except LLM_FAILURES as exc:
         # errors.py: mapping SDK transport failures to LLM_UNAVAILABLE is the
         # route layer's job. Log the type only, never prompt/response content.
-        raise ApiError(503, "LLM_UNAVAILABLE", "the language model is unavailable") from exc
+        raise llm_api_error(exc) from exc
 
 
 @router.post("/{pid}/narrative-map", response_model=NarrativeMapRun, status_code=202)
@@ -653,6 +679,19 @@ def generate_narrative_map(
                 f"expected headSnapshotId {expected_head!r} but project head is "
                 f"{project.head_snapshot_id!r}"
             ),
+        )
+    if project.owner_user_id is not None and other_active_run(
+        session,
+        project.owner_user_id,
+        project_id=project.id,
+        source_snapshot_id=expected_head,
+    ):
+        # T12.4: one map run per writer at a time, so one writer's maps can't
+        # use up their key's rate limit or the shared workers.
+        raise ApiError(
+            409,
+            "NARRATIVE_MAP_BUSY",
+            "Another Narrative Map of yours is still running. Try again when it finishes.",
         )
     try:
         run, should_enqueue = create_or_resume_run(
@@ -699,8 +738,8 @@ def check_craft(
         raise ApiError(409, "CONFLICT_STALE_HEAD", str(exc)) from exc
     except SchemaInvalidLlmError as exc:
         raise ApiError(502, "SCHEMA_INVALID_LLM", str(exc)) from exc
-    except (anthropic.APIError, LlmTimeoutError) as exc:
-        raise ApiError(503, "LLM_UNAVAILABLE", "the language model is unavailable") from exc
+    except LLM_FAILURES as exc:
+        raise llm_api_error(exc) from exc
 
 
 @router.post("/{pid}/structure-checks/{lens}", response_model=Project)
@@ -735,8 +774,8 @@ def check_structure(
         raise ApiError(409, "CONFLICT_STALE_HEAD", str(exc)) from exc
     except SchemaInvalidLlmError as exc:
         raise ApiError(502, "SCHEMA_INVALID_LLM", str(exc)) from exc
-    except (anthropic.APIError, LlmTimeoutError) as exc:
-        raise ApiError(503, "LLM_UNAVAILABLE", "the language model is unavailable") from exc
+    except LLM_FAILURES as exc:
+        raise llm_api_error(exc) from exc
 
 
 @router.get(
@@ -906,8 +945,8 @@ def accept_beat(
         raise ApiError(409, "LOCKED_OBJECT", str(exc)) from exc
     except SchemaInvalidLlmError as exc:
         raise ApiError(502, "SCHEMA_INVALID_LLM", str(exc)) from exc
-    except (anthropic.APIError, LlmTimeoutError) as exc:
-        raise ApiError(503, "LLM_UNAVAILABLE", "the language model is unavailable") from exc
+    except LLM_FAILURES as exc:
+        raise llm_api_error(exc) from exc
 
 
 @router.post("/{pid}/change-sets", response_model=ChangeSet, status_code=200)
@@ -945,8 +984,8 @@ def create_change_set(
         )
     except SchemaInvalidLlmError as exc:
         raise ApiError(502, "SCHEMA_INVALID_LLM", str(exc)) from exc
-    except (anthropic.APIError, LlmTimeoutError) as exc:
-        raise ApiError(503, "LLM_UNAVAILABLE", "the language model is unavailable") from exc
+    except LLM_FAILURES as exc:
+        raise llm_api_error(exc) from exc
 
 
 @router.get("/{pid}/change-sets", response_model=list[ChangeSet])
@@ -980,8 +1019,8 @@ def generate_scene_skeleton_candidates(
         return scene_skeleton.generate_candidates(project.doc, llm)
     except SchemaInvalidLlmError as exc:
         raise ApiError(502, "SCHEMA_INVALID_LLM", str(exc)) from exc
-    except (anthropic.APIError, LlmTimeoutError) as exc:
-        raise ApiError(503, "LLM_UNAVAILABLE", "the language model is unavailable") from exc
+    except LLM_FAILURES as exc:
+        raise llm_api_error(exc) from exc
 
 
 @router.post("/{pid}/scene-skeleton/change-sets", response_model=ChangeSet, status_code=200)
@@ -1040,8 +1079,8 @@ def preview_change_set(
         raise ApiError(409, exc.code, str(exc)) from exc
     except SchemaInvalidLlmError as exc:
         raise ApiError(502, "SCHEMA_INVALID_LLM", str(exc)) from exc
-    except (anthropic.APIError, LlmTimeoutError) as exc:
-        raise ApiError(503, "LLM_UNAVAILABLE", "the language model is unavailable") from exc
+    except LLM_FAILURES as exc:
+        raise llm_api_error(exc) from exc
 
 
 @change_sets_router.post("/{cid}/apply", status_code=200)
@@ -1074,8 +1113,8 @@ def apply_change_set(
         raise ApiError(409, "LOCKED_OBJECT", str(exc)) from exc
     except SchemaInvalidLlmError as exc:
         raise ApiError(502, "SCHEMA_INVALID_LLM", str(exc)) from exc
-    except (anthropic.APIError, LlmTimeoutError) as exc:
-        raise ApiError(503, "LLM_UNAVAILABLE", "the language model is unavailable") from exc
+    except LLM_FAILURES as exc:
+        raise llm_api_error(exc) from exc
 
 
 @change_sets_router.post("/{cid}/discard", response_model=ChangeSet, status_code=200)
@@ -1182,8 +1221,8 @@ def suggest_instructions(
         raise ApiError(404, "NOT_FOUND", f"beat {exc.args[0]!r} not found") from exc
     except SchemaInvalidLlmError as exc:
         raise ApiError(502, "SCHEMA_INVALID_LLM", str(exc)) from exc
-    except (anthropic.APIError, LlmTimeoutError) as exc:
-        raise ApiError(503, "LLM_UNAVAILABLE", "the language model is unavailable") from exc
+    except LLM_FAILURES as exc:
+        raise llm_api_error(exc) from exc
     return {"suggestions": suggestions}
 
 

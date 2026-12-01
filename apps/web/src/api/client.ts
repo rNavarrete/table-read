@@ -105,6 +105,9 @@ export interface JsonPatchOp {
 export interface PatchResult {
   project: Project
   consistencyFlags: ConsistencyFlag[]
+  /** T12.4: a structural edit saved without its consistency check because
+   * the writer's key stopped working. The edit is kept; this says so. */
+  checkSkipped?: { code: string; message: string }
 }
 
 /** `PATCH /projects/{pid}` (data contract §4): direct writer edits, no
@@ -130,7 +133,11 @@ export async function patchProject(
   // Structural edits return {project, consistencyFlags}; other edits the bare
   // Project (which has no `project` key). Normalize to PatchResult.
   return 'project' in body
-    ? { project: body.project, consistencyFlags: body.consistencyFlags }
+    ? {
+        project: body.project,
+        consistencyFlags: body.consistencyFlags,
+        checkSkipped: body.checkSkipped,
+      }
     : { project: body, consistencyFlags: [] }
 }
 
