@@ -425,7 +425,1068 @@
       }
     ],
     "headSnapshotId": "snap-root",
-    "defaultCraftLevel": "standard"
+    "defaultCraftLevel": "standard",
+    "develop": {
+      "spark": {
+        "logline": "Two estranged siblings. One harbor bar. Sixty days to save it, and $40,000 that isn\u2019t where it should be.",
+        "theme": "You can\u2019t protect your family and tell the truth at the same time.",
+        "comps": [
+          "Ozark",
+          "The Bear",
+          "Mare of Easttown"
+        ]
+      },
+      "ideas": [
+        {
+          "id": "idea-1",
+          "text": "Cash taped inside an ice machine.",
+          "note": "",
+          "label": "",
+          "url": "",
+          "image": null,
+          "characterIds": [
+            "char-dan"
+          ],
+          "open": false,
+          "createdAt": "2026-07-01T09:07:00Z"
+        },
+        {
+          "id": "idea-2",
+          "text": "A cop on a stakeout keeps noticing the bar\u2019s lights.",
+          "note": "",
+          "label": "",
+          "url": "",
+          "image": null,
+          "characterIds": [
+            "char-reyes"
+          ],
+          "open": false,
+          "createdAt": "2026-07-01T09:14:00Z"
+        },
+        {
+          "id": "idea-3",
+          "text": "Their mom speaks Spanish when she wants the truth.",
+          "note": "",
+          "label": "",
+          "url": "",
+          "image": null,
+          "characterIds": [
+            "char-luz"
+          ],
+          "open": false,
+          "createdAt": "2026-07-01T09:21:00Z"
+        },
+        {
+          "id": "idea-4",
+          "text": "The bank gives them 60 days.",
+          "note": "",
+          "label": "",
+          "url": "",
+          "image": null,
+          "characterIds": [],
+          "open": false,
+          "createdAt": "2026-07-01T09:28:00Z"
+        },
+        {
+          "id": "idea-5",
+          "text": "Dan polishes glasses that are already clean.",
+          "note": "",
+          "label": "",
+          "url": "",
+          "image": null,
+          "characterIds": [
+            "char-dan"
+          ],
+          "open": false,
+          "createdAt": "2026-07-01T09:35:00Z"
+        }
+      ],
+      "questions": [
+        {
+          "id": "question-1",
+          "text": "What did Dad know before he died?",
+          "note": "",
+          "label": "",
+          "url": "",
+          "image": null,
+          "characterIds": [],
+          "open": false,
+          "createdAt": "2026-07-01T09:42:00Z"
+        },
+        {
+          "id": "question-2",
+          "text": "Who else has a key to the basement?",
+          "note": "",
+          "label": "",
+          "url": "",
+          "image": null,
+          "characterIds": [],
+          "open": false,
+          "createdAt": "2026-07-01T09:49:00Z"
+        }
+      ],
+      "people": [
+        {
+          "characterId": "char-marta",
+          "role": "Protagonist",
+          "oneLine": "The one who left, back to audit the family.",
+          "age": "38",
+          "occupation": "Forensic accountant, Chicago",
+          "home": "Her old room above the bar",
+          "look": "Dark hair pulled back, a blazer that is wrong for a bar, reading glasses she pretends not to need. Stands like she is about to leave.",
+          "speech": "Short sentences. Asks questions she already knows the answer to.",
+          "habit": "Straightens bottles so the labels face out.",
+          "want": "Get the money back, then leave",
+          "need": "Stop keeping score with her family",
+          "wound": "Left when Dad got sick",
+          "lie": "\u201cIf I see the numbers, I\u2019m in control.\u201d",
+          "ghost": "Missed Dad\u2019s last week",
+          "secret": "She was fired in Chicago",
+          "guesses": [
+            "need",
+            "ghost",
+            "secret"
+          ],
+          "arcStart": "Trusts the numbers, not her family.",
+          "arcEnd": "Pours a drink for the brother who lied to her.",
+          "arcSteps": [
+            {
+              "label": "Ep 1",
+              "text": "Comes home to audit"
+            },
+            {
+              "label": "Ep 3",
+              "text": "Finds the tape marks"
+            },
+            {
+              "label": "Ep 5",
+              "text": "Lies to Reyes for Dan"
+            },
+            {
+              "label": "Ep 8",
+              "text": "Stays behind the bar"
+            }
+          ],
+          "portrait": null,
+          "sheet": []
+        },
+        {
+          "characterId": "char-dan",
+          "role": "Brother, hiding the money",
+          "oneLine": "Everybody\u2019s friend. Nobody\u2019s confidant.",
+          "age": "35",
+          "occupation": "Runs the bar",
+          "home": "Apartment over the laundromat",
+          "look": "Bar towel on the shoulder, sleeves rolled, an easy grin that arrives a beat too fast. Dad\u2019s watch, too big for his wrist.",
+          "speech": "Jokes first. Never finishes a sentence about money.",
+          "habit": "Polishes glasses that are already clean.",
+          "want": "Keep the bar, keep the peace",
+          "need": "Let someone see him fail",
+          "wound": "Dad always picked Marta",
+          "lie": "\u201cA joke fixes anything.\u201d",
+          "ghost": "Signed the refinance alone",
+          "secret": "The $40,000 paid a debt that was Dad\u2019s",
+          "guesses": [
+            "need"
+          ],
+          "arcStart": "Charms his way around every hard question.",
+          "arcEnd": "Tells Marta the truth before she finds it.",
+          "arcSteps": [
+            {
+              "label": "Ep 1",
+              "text": "Hides the ledger"
+            },
+            {
+              "label": "Ep 4",
+              "text": "Caught in a small lie"
+            },
+            {
+              "label": "Ep 6",
+              "text": "Confesses to Luz"
+            },
+            {
+              "label": "Ep 8",
+              "text": "Hands Marta the keys"
+            }
+          ],
+          "portrait": null,
+          "sheet": []
+        },
+        {
+          "characterId": "char-reyes",
+          "role": "Opponent, for now",
+          "oneLine": "Watches the lights from across the street.",
+          "age": "44",
+          "occupation": "Detective, Harbor PD",
+          "home": "",
+          "look": "",
+          "speech": "Polite and exact. Lets silences run.",
+          "habit": "Orders soda water and never finishes it.",
+          "want": "Close the marina robbery case",
+          "need": "",
+          "wound": "",
+          "lie": "",
+          "ghost": "",
+          "secret": "",
+          "guesses": [
+            "want"
+          ],
+          "arcStart": "Sees the Vegas as a case.",
+          "arcEnd": "",
+          "arcSteps": [
+            {
+              "label": "Ep 1",
+              "text": "Parks across the street"
+            },
+            {
+              "label": "Ep 4",
+              "text": "Knocks at closing"
+            }
+          ],
+          "portrait": null,
+          "sheet": []
+        },
+        {
+          "characterId": "char-luz",
+          "role": "Mother",
+          "oneLine": "Speaks Spanish when she wants the truth.",
+          "age": "67",
+          "occupation": "Kept the books until 2019",
+          "home": "The house on Marina Row",
+          "look": "Silver hair, a cardigan in every season, H\u00e9ctor\u2019s ring on a chain. Sits at the end of the bar like it is a pew.",
+          "speech": "English for business, Spanish for the truth.",
+          "habit": "Decides when last call is.",
+          "want": "Keep her children under one roof",
+          "need": "Tell them what she knew about the debt",
+          "wound": "Widowed this year",
+          "lie": "\u201cFamily business stays in the family.\u201d",
+          "ghost": "",
+          "secret": "She knew about H\u00e9ctor\u2019s debt for years and burned the ledger pages.",
+          "guesses": [
+            "need",
+            "lie"
+          ],
+          "arcStart": "Keeps the peace by keeping secrets.",
+          "arcEnd": "Says the debt out loud at the table.",
+          "arcSteps": [
+            {
+              "label": "Ep 2",
+              "text": "Changes the subject"
+            },
+            {
+              "label": "Ep 5",
+              "text": "Caught with the letter"
+            },
+            {
+              "label": "Ep 7",
+              "text": "Tells them everything"
+            }
+          ],
+          "portrait": null,
+          "sheet": []
+        }
+      ],
+      "places": [
+        {
+          "id": "place-1",
+          "name": "The Long Pour",
+          "slug": "INT. BAR - HARBOR FRONT",
+          "history": "Dad opened it in 1989. The V fell off the sign in 2011 and nobody fixed it.",
+          "rule": "Last call is whenever Luz says it is.",
+          "sound": "Ice machine hum, a jukebox stuck on side B",
+          "smell": "Lemon cleaner over old beer",
+          "light": "Amber practicals, one dead neon letter",
+          "feel": "Sticky rail, cold brass",
+          "characterIds": [
+            "char-marta",
+            "char-dan",
+            "char-luz"
+          ],
+          "sceneIdeas": [
+            "Marta counts the till while Dan talks to fill the silence.",
+            "The regulars notice the new lock on the office door."
+          ],
+          "cover": null,
+          "gallery": [],
+          "createdAt": "2026-07-01T09:56:00Z"
+        },
+        {
+          "id": "place-2",
+          "name": "The basement",
+          "slug": "INT. STORAGE UNDER THE BAR",
+          "history": "Old safe, keg shelf, the ice machine that hums all night.",
+          "rule": "Only family has the basement key.",
+          "sound": "Compressor kicking on, footsteps overhead",
+          "smell": "Wet cardboard",
+          "light": "One bare bulb on a pull chain",
+          "feel": "Cold concrete through your shoes",
+          "characterIds": [
+            "char-marta",
+            "char-dan"
+          ],
+          "sceneIdeas": [
+            "Marta finds the tape marks inside the ice machine.",
+            "Dan changes a keg so he doesn\u2019t have to answer."
+          ],
+          "cover": null,
+          "gallery": [],
+          "createdAt": "2026-07-01T10:03:00Z"
+        },
+        {
+          "id": "place-3",
+          "name": "Harbor Street",
+          "slug": "EXT. ACROSS FROM THE MARINA",
+          "history": "Two robberies this summer. Reyes parks under the broken streetlight.",
+          "rule": "From here you can see every light in the bar.",
+          "sound": "Halyards tapping masts",
+          "smell": "Diesel and low tide",
+          "light": "Sodium orange, one lamp out",
+          "feel": "Wind off the water",
+          "characterIds": [
+            "char-reyes",
+            "char-luz"
+          ],
+          "sceneIdeas": [
+            "Reyes logs what time the basement light goes on.",
+            "Luz walks home the long way and sees the car."
+          ],
+          "cover": null,
+          "gallery": [],
+          "createdAt": "2026-07-01T10:10:00Z"
+        },
+        {
+          "id": "place-4",
+          "name": "The house on Marina Row",
+          "slug": "INT. VEGA HOUSE - KITCHEN",
+          "history": "Same table since 1994. H\u00e9ctor\u2019s chair is still pulled out.",
+          "rule": "Nobody lies at this table. They just don\u2019t answer.",
+          "sound": "A kettle, a radio in Spanish",
+          "smell": "Coffee and sofrito",
+          "light": "Morning through lace",
+          "feel": "Vinyl tablecloth",
+          "characterIds": [
+            "char-marta",
+            "char-luz"
+          ],
+          "sceneIdeas": [
+            "Luz serves breakfast and avoids the envelope on the counter."
+          ],
+          "cover": null,
+          "gallery": [],
+          "createdAt": "2026-07-01T10:17:00Z"
+        }
+      ],
+      "setting": {
+        "where": "Harbor\u2019s End, a working harbor town on the Massachusetts coast",
+        "when": "Present day, late summer into fall",
+        "clock": "Sixty days until the balloon payment",
+        "economy": "Fishing is dying. Condos are coming."
+      },
+      "timeline": [
+        {
+          "id": "time-1",
+          "text": "H\u00e9ctor opens The Long Pour.",
+          "note": "",
+          "label": "1989",
+          "url": "",
+          "image": null,
+          "characterIds": [],
+          "open": false,
+          "createdAt": "2026-07-01T10:24:00Z"
+        },
+        {
+          "id": "time-2",
+          "text": "The V falls off the sign. Nobody fixes it.",
+          "note": "",
+          "label": "2011",
+          "url": "",
+          "image": null,
+          "characterIds": [],
+          "open": false,
+          "createdAt": "2026-07-01T10:31:00Z"
+        },
+        {
+          "id": "time-3",
+          "text": "Luz stops keeping the books. Dan takes over.",
+          "note": "",
+          "label": "2019",
+          "url": "",
+          "image": null,
+          "characterIds": [
+            "char-luz",
+            "char-dan"
+          ],
+          "open": false,
+          "createdAt": "2026-07-01T10:38:00Z"
+        },
+        {
+          "id": "time-4",
+          "text": "Dan signs the refinance alone.",
+          "note": "",
+          "label": "2024",
+          "url": "",
+          "image": null,
+          "characterIds": [
+            "char-dan"
+          ],
+          "open": false,
+          "createdAt": "2026-07-01T10:45:00Z"
+        },
+        {
+          "id": "time-5",
+          "text": "H\u00e9ctor dies. Marta comes home.",
+          "note": "",
+          "label": "2026",
+          "url": "",
+          "image": null,
+          "characterIds": [
+            "char-marta"
+          ],
+          "open": false,
+          "createdAt": "2026-07-01T10:52:00Z"
+        }
+      ],
+      "groups": [
+        {
+          "id": "group-1",
+          "text": "Harbor Savings",
+          "note": "The bank. Polite letters, hard deadline.",
+          "label": "",
+          "url": "",
+          "image": null,
+          "characterIds": [],
+          "open": false,
+          "createdAt": "2026-07-01T10:59:00Z"
+        },
+        {
+          "id": "group-2",
+          "text": "Harbor PD",
+          "note": "Two detectives, one unmarked car.",
+          "label": "",
+          "url": "",
+          "image": null,
+          "characterIds": [
+            "char-reyes"
+          ],
+          "open": false,
+          "createdAt": "2026-07-01T11:06:00Z"
+        },
+        {
+          "id": "group-3",
+          "text": "The regulars",
+          "note": "Six stools that see everything.",
+          "label": "",
+          "url": "",
+          "image": null,
+          "characterIds": [],
+          "open": false,
+          "createdAt": "2026-07-01T11:13:00Z"
+        },
+        {
+          "id": "group-4",
+          "text": "The Aldan brothers",
+          "note": "Loan sharks who front as a boat-repair yard. Dad owed them.",
+          "label": "",
+          "url": "",
+          "image": null,
+          "characterIds": [],
+          "open": false,
+          "createdAt": "2026-07-01T11:20:00Z"
+        },
+        {
+          "id": "group-5",
+          "text": "Marina Development",
+          "note": "Wants the block for condos.",
+          "label": "",
+          "url": "",
+          "image": null,
+          "characterIds": [],
+          "open": false,
+          "createdAt": "2026-07-01T11:27:00Z"
+        }
+      ],
+      "glossary": [
+        {
+          "id": "term-1",
+          "text": "Last call",
+          "note": "Whenever Luz says it is.",
+          "label": "",
+          "url": "",
+          "image": null,
+          "characterIds": [],
+          "open": false,
+          "createdAt": "2026-07-01T11:34:00Z"
+        },
+        {
+          "id": "term-2",
+          "text": "The V",
+          "note": "The letter that fell off the sign in 2011. It used to say VEGA\u2019S.",
+          "label": "",
+          "url": "",
+          "image": null,
+          "characterIds": [],
+          "open": false,
+          "createdAt": "2026-07-01T11:41:00Z"
+        },
+        {
+          "id": "term-3",
+          "text": "Side B",
+          "note": "The jukebox only plays one side.",
+          "label": "",
+          "url": "",
+          "image": null,
+          "characterIds": [],
+          "open": false,
+          "createdAt": "2026-07-01T11:48:00Z"
+        }
+      ],
+      "research": [
+        {
+          "id": "research-1",
+          "text": "How balloon mortgages work on small commercial property.",
+          "note": "",
+          "label": "",
+          "url": "",
+          "image": null,
+          "characterIds": [],
+          "open": false,
+          "createdAt": "2026-07-01T11:55:00Z"
+        },
+        {
+          "id": "research-2",
+          "text": "Commercial ice machines: where the cold coil sits.",
+          "note": "",
+          "label": "",
+          "url": "",
+          "image": null,
+          "characterIds": [],
+          "open": false,
+          "createdAt": "2026-07-01T12:02:00Z"
+        }
+      ],
+      "moodboard": [],
+      "references": [
+        {
+          "id": "ref-1",
+          "text": "Ozark",
+          "note": "The cold blue grade. Money as a family secret.",
+          "label": "Series, 2017",
+          "url": "",
+          "image": null,
+          "characterIds": [],
+          "open": false,
+          "createdAt": "2026-07-01T12:09:00Z"
+        },
+        {
+          "id": "ref-2",
+          "text": "The Bear",
+          "note": "Siblings and a debt. Overlapping dialogue in tight rooms.",
+          "label": "Series, 2022",
+          "url": "",
+          "image": null,
+          "characterIds": [],
+          "open": false,
+          "createdAt": "2026-07-01T12:16:00Z"
+        },
+        {
+          "id": "ref-3",
+          "text": "Mare of Easttown",
+          "note": "A town where everyone knows. Plain, lived-in faces.",
+          "label": "Limited series, 2021",
+          "url": "",
+          "image": null,
+          "characterIds": [],
+          "open": false,
+          "createdAt": "2026-07-01T12:23:00Z"
+        },
+        {
+          "id": "ref-4",
+          "text": "The Verdict",
+          "note": "Bar light. A lead who is tired before the story starts.",
+          "label": "Film, 1982",
+          "url": "",
+          "image": null,
+          "characterIds": [],
+          "open": false,
+          "createdAt": "2026-07-01T12:30:00Z"
+        }
+      ],
+      "shots": [
+        {
+          "id": "shot-1",
+          "text": "Bar at closing, one practical light",
+          "note": "",
+          "label": "",
+          "url": "",
+          "image": null,
+          "characterIds": [],
+          "open": false,
+          "createdAt": "2026-07-01T12:37:00Z"
+        },
+        {
+          "id": "shot-2",
+          "text": "Face lit by an open fridge",
+          "note": "",
+          "label": "",
+          "url": "",
+          "image": null,
+          "characterIds": [],
+          "open": false,
+          "createdAt": "2026-07-01T12:44:00Z"
+        },
+        {
+          "id": "shot-3",
+          "text": "Wide of the harbor, tiny figure",
+          "note": "",
+          "label": "",
+          "url": "",
+          "image": null,
+          "characterIds": [],
+          "open": false,
+          "createdAt": "2026-07-01T12:51:00Z"
+        },
+        {
+          "id": "shot-4",
+          "text": "Two-shot across a counter",
+          "note": "",
+          "label": "",
+          "url": "",
+          "image": null,
+          "characterIds": [],
+          "open": false,
+          "createdAt": "2026-07-01T12:58:00Z"
+        },
+        {
+          "id": "shot-5",
+          "text": "Car interior, watching a window",
+          "note": "",
+          "label": "",
+          "url": "",
+          "image": null,
+          "characterIds": [],
+          "open": false,
+          "createdAt": "2026-07-01T13:05:00Z"
+        },
+        {
+          "id": "shot-6",
+          "text": "Kitchen table, morning",
+          "note": "",
+          "label": "",
+          "url": "",
+          "image": null,
+          "characterIds": [],
+          "open": false,
+          "createdAt": "2026-07-01T13:12:00Z"
+        }
+      ],
+      "videos": [
+        {
+          "id": "video-1",
+          "text": "Lighting a bar interior with practicals",
+          "note": "Amber sources below eye level.",
+          "label": "",
+          "url": "",
+          "image": null,
+          "characterIds": [],
+          "open": false,
+          "createdAt": "2026-07-01T13:19:00Z"
+        },
+        {
+          "id": "video-2",
+          "text": "How to shoot a two-hander in one room",
+          "note": "Blocking for the till scene.",
+          "label": "",
+          "url": "",
+          "image": null,
+          "characterIds": [],
+          "open": false,
+          "createdAt": "2026-07-01T13:26:00Z"
+        },
+        {
+          "id": "video-3",
+          "text": "Harbor towns at blue hour",
+          "note": "Texture for Harbor Street.",
+          "label": "",
+          "url": "",
+          "image": null,
+          "characterIds": [],
+          "open": false,
+          "createdAt": "2026-07-01T13:33:00Z"
+        }
+      ],
+      "palettes": [
+        {
+          "id": "palette-1",
+          "name": "Main palette",
+          "swatches": [
+            {
+              "hex": "#0F1720",
+              "name": "Harbor night"
+            },
+            {
+              "hex": "#2B3D52",
+              "name": "Blue hour"
+            },
+            {
+              "hex": "#3D6A73",
+              "name": "Low tide"
+            },
+            {
+              "hex": "#C08A4A",
+              "name": "Bar amber"
+            },
+            {
+              "hex": "#B0503C",
+              "name": "Neon red"
+            }
+          ],
+          "createdAt": "2026-07-01T13:40:00Z"
+        },
+        {
+          "id": "palette-2",
+          "name": "Interiors",
+          "swatches": [
+            {
+              "hex": "#17120E",
+              "name": "Back bar"
+            },
+            {
+              "hex": "#7A4A18",
+              "name": "Whiskey"
+            },
+            {
+              "hex": "#D8B070",
+              "name": "Brass"
+            },
+            {
+              "hex": "#E8D3A8",
+              "name": "Lace light"
+            },
+            {
+              "hex": "#9BB7BF",
+              "name": "Fog"
+            }
+          ],
+          "createdAt": "2026-07-01T13:47:00Z"
+        }
+      ],
+      "tracks": [
+        {
+          "id": "track-1",
+          "text": "Harbor Lights",
+          "note": "Slow guitar",
+          "label": "Teaser",
+          "url": "",
+          "image": null,
+          "characterIds": [],
+          "open": false,
+          "createdAt": "2026-07-01T13:54:00Z"
+        },
+        {
+          "id": "track-2",
+          "text": "Sixty Days",
+          "note": "Low piano",
+          "label": "Act one",
+          "url": "",
+          "image": null,
+          "characterIds": [],
+          "open": false,
+          "createdAt": "2026-07-01T14:01:00Z"
+        },
+        {
+          "id": "track-3",
+          "text": "Ice Machine",
+          "note": "Hum and pulse",
+          "label": "Act two",
+          "url": "",
+          "image": null,
+          "characterIds": [],
+          "open": false,
+          "createdAt": "2026-07-01T14:08:00Z"
+        },
+        {
+          "id": "track-4",
+          "text": "Last Call",
+          "note": "Strings",
+          "label": "Act four",
+          "url": "",
+          "image": null,
+          "characterIds": [],
+          "open": false,
+          "createdAt": "2026-07-01T14:15:00Z"
+        }
+      ],
+      "motifs": [
+        {
+          "id": "motif-1",
+          "text": "Ice",
+          "note": "",
+          "label": "",
+          "url": "",
+          "image": null,
+          "characterIds": [],
+          "open": false,
+          "createdAt": "2026-07-01T14:22:00Z"
+        },
+        {
+          "id": "motif-2",
+          "text": "Clean glasses",
+          "note": "",
+          "label": "",
+          "url": "",
+          "image": null,
+          "characterIds": [],
+          "open": false,
+          "createdAt": "2026-07-01T14:29:00Z"
+        },
+        {
+          "id": "motif-3",
+          "text": "Folded paper",
+          "note": "",
+          "label": "",
+          "url": "",
+          "image": null,
+          "characterIds": [],
+          "open": false,
+          "createdAt": "2026-07-01T14:36:00Z"
+        },
+        {
+          "id": "motif-4",
+          "text": "The broken sign",
+          "note": "",
+          "label": "",
+          "url": "",
+          "image": null,
+          "characterIds": [],
+          "open": false,
+          "createdAt": "2026-07-01T14:43:00Z"
+        },
+        {
+          "id": "motif-5",
+          "text": "Lights going off",
+          "note": "",
+          "label": "",
+          "url": "",
+          "image": null,
+          "characterIds": [],
+          "open": false,
+          "createdAt": "2026-07-01T14:50:00Z"
+        }
+      ],
+      "tone": {
+        "dials": [
+          {
+            "left": "Funny",
+            "right": "Serious",
+            "value": 68
+          },
+          {
+            "left": "Warm",
+            "right": "Cold",
+            "value": 40
+          },
+          {
+            "left": "Slow burn",
+            "right": "Propulsive",
+            "value": 35
+          },
+          {
+            "left": "Grounded",
+            "right": "Heightened",
+            "value": 22
+          }
+        ],
+        "words": [
+          "Lived-in",
+          "Dry",
+          "Tender",
+          "Tense",
+          "Unhurried"
+        ]
+      },
+      "moments": [
+        {
+          "id": "moment-1",
+          "text": "Marta comes home and finds the $40,000 gone.",
+          "note": "",
+          "label": "Teaser",
+          "url": "",
+          "image": null,
+          "characterIds": [
+            "char-marta"
+          ],
+          "open": false,
+          "createdAt": "2026-07-01T14:57:00Z"
+        },
+        {
+          "id": "moment-2",
+          "text": "Marta stays. \u201cVega and Vega.\u201d",
+          "note": "",
+          "label": "Act one out",
+          "url": "",
+          "image": null,
+          "characterIds": [
+            "char-marta",
+            "char-dan"
+          ],
+          "open": false,
+          "createdAt": "2026-07-01T15:04:00Z"
+        },
+        {
+          "id": "moment-3",
+          "text": "Something has to raise the stakes here.",
+          "note": "",
+          "label": "",
+          "url": "",
+          "image": null,
+          "characterIds": [],
+          "open": true,
+          "createdAt": "2026-07-01T15:11:00Z"
+        },
+        {
+          "id": "moment-4",
+          "text": "Reyes knocks on the door at closing.",
+          "note": "",
+          "label": "Midpoint",
+          "url": "",
+          "image": null,
+          "characterIds": [
+            "char-reyes",
+            "char-dan"
+          ],
+          "open": false,
+          "createdAt": "2026-07-01T15:18:00Z"
+        },
+        {
+          "id": "moment-5",
+          "text": "Luz knew about the debt all along.",
+          "note": "",
+          "label": "Twist",
+          "url": "",
+          "image": null,
+          "characterIds": [
+            "char-luz"
+          ],
+          "open": false,
+          "createdAt": "2026-07-01T15:25:00Z"
+        },
+        {
+          "id": "moment-6",
+          "text": "How does Marta forgive Dan?",
+          "note": "",
+          "label": "",
+          "url": "",
+          "image": null,
+          "characterIds": [
+            "char-marta",
+            "char-dan"
+          ],
+          "open": true,
+          "createdAt": "2026-07-01T15:32:00Z"
+        },
+        {
+          "id": "moment-7",
+          "text": "Marta behind the bar, pouring, like Dad did.",
+          "note": "",
+          "label": "Ending",
+          "url": "",
+          "image": null,
+          "characterIds": [
+            "char-marta"
+          ],
+          "open": false,
+          "createdAt": "2026-07-01T15:39:00Z"
+        }
+      ],
+      "lines": [
+        {
+          "id": "line-1",
+          "text": "DAN: That\u2019s the \u201cDanny, what did you do\u201d face.",
+          "note": "",
+          "label": "",
+          "url": "",
+          "image": null,
+          "characterIds": [
+            "char-dan"
+          ],
+          "open": false,
+          "createdAt": "2026-07-01T15:46:00Z"
+        },
+        {
+          "id": "line-2",
+          "text": "MARTA: Dad kept good books. Did you?",
+          "note": "",
+          "label": "",
+          "url": "",
+          "image": null,
+          "characterIds": [
+            "char-marta"
+          ],
+          "open": false,
+          "createdAt": "2026-07-01T15:53:00Z"
+        },
+        {
+          "id": "line-3",
+          "text": "LUZ: En esta casa no se miente.",
+          "note": "In this house, nobody lies.",
+          "label": "",
+          "url": "",
+          "image": null,
+          "characterIds": [
+            "char-luz"
+          ],
+          "open": false,
+          "createdAt": "2026-07-01T16:00:00Z"
+        },
+        {
+          "id": "line-4",
+          "text": "REYES: Soda water. I\u2019m working.",
+          "note": "",
+          "label": "",
+          "url": "",
+          "image": null,
+          "characterIds": [
+            "char-reyes"
+          ],
+          "open": false,
+          "createdAt": "2026-07-01T16:07:00Z"
+        }
+      ],
+      "cards": [
+        {
+          "id": "card-1",
+          "kind": "Idea",
+          "text": "Cash taped inside an ice machine.",
+          "sourceSection": "spark",
+          "sourceId": "idea-1",
+          "createdAt": "2026-07-01T16:14:00Z"
+        },
+        {
+          "id": "card-2",
+          "kind": "Reference",
+          "text": "The Bear",
+          "sourceSection": "vibe",
+          "sourceId": "ref-2",
+          "createdAt": "2026-07-01T16:21:00Z"
+        },
+        {
+          "id": "card-3",
+          "kind": "Scene",
+          "text": "Reyes knocks on the door at closing.",
+          "sourceSection": "shape",
+          "sourceId": "moment-4",
+          "createdAt": "2026-07-01T16:28:00Z"
+        },
+        {
+          "id": "card-4",
+          "kind": "Dialogue",
+          "text": "REYES: Soda water. I\u2019m working.",
+          "sourceSection": "notebook",
+          "sourceId": "line-4",
+          "createdAt": "2026-07-01T16:35:00Z"
+        }
+      ]
+    }
   },
   "ledger": [
     {
@@ -1083,7 +2144,1068 @@
           }
         ],
         "headSnapshotId": "snap-root",
-        "defaultCraftLevel": "standard"
+        "defaultCraftLevel": "standard",
+        "develop": {
+          "spark": {
+            "logline": "Two estranged siblings. One harbor bar. Sixty days to save it, and $40,000 that isn\u2019t where it should be.",
+            "theme": "You can\u2019t protect your family and tell the truth at the same time.",
+            "comps": [
+              "Ozark",
+              "The Bear",
+              "Mare of Easttown"
+            ]
+          },
+          "ideas": [
+            {
+              "id": "idea-1",
+              "text": "Cash taped inside an ice machine.",
+              "note": "",
+              "label": "",
+              "url": "",
+              "image": null,
+              "characterIds": [
+                "char-dan"
+              ],
+              "open": false,
+              "createdAt": "2026-07-01T09:07:00Z"
+            },
+            {
+              "id": "idea-2",
+              "text": "A cop on a stakeout keeps noticing the bar\u2019s lights.",
+              "note": "",
+              "label": "",
+              "url": "",
+              "image": null,
+              "characterIds": [
+                "char-reyes"
+              ],
+              "open": false,
+              "createdAt": "2026-07-01T09:14:00Z"
+            },
+            {
+              "id": "idea-3",
+              "text": "Their mom speaks Spanish when she wants the truth.",
+              "note": "",
+              "label": "",
+              "url": "",
+              "image": null,
+              "characterIds": [
+                "char-luz"
+              ],
+              "open": false,
+              "createdAt": "2026-07-01T09:21:00Z"
+            },
+            {
+              "id": "idea-4",
+              "text": "The bank gives them 60 days.",
+              "note": "",
+              "label": "",
+              "url": "",
+              "image": null,
+              "characterIds": [],
+              "open": false,
+              "createdAt": "2026-07-01T09:28:00Z"
+            },
+            {
+              "id": "idea-5",
+              "text": "Dan polishes glasses that are already clean.",
+              "note": "",
+              "label": "",
+              "url": "",
+              "image": null,
+              "characterIds": [
+                "char-dan"
+              ],
+              "open": false,
+              "createdAt": "2026-07-01T09:35:00Z"
+            }
+          ],
+          "questions": [
+            {
+              "id": "question-1",
+              "text": "What did Dad know before he died?",
+              "note": "",
+              "label": "",
+              "url": "",
+              "image": null,
+              "characterIds": [],
+              "open": false,
+              "createdAt": "2026-07-01T09:42:00Z"
+            },
+            {
+              "id": "question-2",
+              "text": "Who else has a key to the basement?",
+              "note": "",
+              "label": "",
+              "url": "",
+              "image": null,
+              "characterIds": [],
+              "open": false,
+              "createdAt": "2026-07-01T09:49:00Z"
+            }
+          ],
+          "people": [
+            {
+              "characterId": "char-marta",
+              "role": "Protagonist",
+              "oneLine": "The one who left, back to audit the family.",
+              "age": "38",
+              "occupation": "Forensic accountant, Chicago",
+              "home": "Her old room above the bar",
+              "look": "Dark hair pulled back, a blazer that is wrong for a bar, reading glasses she pretends not to need. Stands like she is about to leave.",
+              "speech": "Short sentences. Asks questions she already knows the answer to.",
+              "habit": "Straightens bottles so the labels face out.",
+              "want": "Get the money back, then leave",
+              "need": "Stop keeping score with her family",
+              "wound": "Left when Dad got sick",
+              "lie": "\u201cIf I see the numbers, I\u2019m in control.\u201d",
+              "ghost": "Missed Dad\u2019s last week",
+              "secret": "She was fired in Chicago",
+              "guesses": [
+                "need",
+                "ghost",
+                "secret"
+              ],
+              "arcStart": "Trusts the numbers, not her family.",
+              "arcEnd": "Pours a drink for the brother who lied to her.",
+              "arcSteps": [
+                {
+                  "label": "Ep 1",
+                  "text": "Comes home to audit"
+                },
+                {
+                  "label": "Ep 3",
+                  "text": "Finds the tape marks"
+                },
+                {
+                  "label": "Ep 5",
+                  "text": "Lies to Reyes for Dan"
+                },
+                {
+                  "label": "Ep 8",
+                  "text": "Stays behind the bar"
+                }
+              ],
+              "portrait": null,
+              "sheet": []
+            },
+            {
+              "characterId": "char-dan",
+              "role": "Brother, hiding the money",
+              "oneLine": "Everybody\u2019s friend. Nobody\u2019s confidant.",
+              "age": "35",
+              "occupation": "Runs the bar",
+              "home": "Apartment over the laundromat",
+              "look": "Bar towel on the shoulder, sleeves rolled, an easy grin that arrives a beat too fast. Dad\u2019s watch, too big for his wrist.",
+              "speech": "Jokes first. Never finishes a sentence about money.",
+              "habit": "Polishes glasses that are already clean.",
+              "want": "Keep the bar, keep the peace",
+              "need": "Let someone see him fail",
+              "wound": "Dad always picked Marta",
+              "lie": "\u201cA joke fixes anything.\u201d",
+              "ghost": "Signed the refinance alone",
+              "secret": "The $40,000 paid a debt that was Dad\u2019s",
+              "guesses": [
+                "need"
+              ],
+              "arcStart": "Charms his way around every hard question.",
+              "arcEnd": "Tells Marta the truth before she finds it.",
+              "arcSteps": [
+                {
+                  "label": "Ep 1",
+                  "text": "Hides the ledger"
+                },
+                {
+                  "label": "Ep 4",
+                  "text": "Caught in a small lie"
+                },
+                {
+                  "label": "Ep 6",
+                  "text": "Confesses to Luz"
+                },
+                {
+                  "label": "Ep 8",
+                  "text": "Hands Marta the keys"
+                }
+              ],
+              "portrait": null,
+              "sheet": []
+            },
+            {
+              "characterId": "char-reyes",
+              "role": "Opponent, for now",
+              "oneLine": "Watches the lights from across the street.",
+              "age": "44",
+              "occupation": "Detective, Harbor PD",
+              "home": "",
+              "look": "",
+              "speech": "Polite and exact. Lets silences run.",
+              "habit": "Orders soda water and never finishes it.",
+              "want": "Close the marina robbery case",
+              "need": "",
+              "wound": "",
+              "lie": "",
+              "ghost": "",
+              "secret": "",
+              "guesses": [
+                "want"
+              ],
+              "arcStart": "Sees the Vegas as a case.",
+              "arcEnd": "",
+              "arcSteps": [
+                {
+                  "label": "Ep 1",
+                  "text": "Parks across the street"
+                },
+                {
+                  "label": "Ep 4",
+                  "text": "Knocks at closing"
+                }
+              ],
+              "portrait": null,
+              "sheet": []
+            },
+            {
+              "characterId": "char-luz",
+              "role": "Mother",
+              "oneLine": "Speaks Spanish when she wants the truth.",
+              "age": "67",
+              "occupation": "Kept the books until 2019",
+              "home": "The house on Marina Row",
+              "look": "Silver hair, a cardigan in every season, H\u00e9ctor\u2019s ring on a chain. Sits at the end of the bar like it is a pew.",
+              "speech": "English for business, Spanish for the truth.",
+              "habit": "Decides when last call is.",
+              "want": "Keep her children under one roof",
+              "need": "Tell them what she knew about the debt",
+              "wound": "Widowed this year",
+              "lie": "\u201cFamily business stays in the family.\u201d",
+              "ghost": "",
+              "secret": "She knew about H\u00e9ctor\u2019s debt for years and burned the ledger pages.",
+              "guesses": [
+                "need",
+                "lie"
+              ],
+              "arcStart": "Keeps the peace by keeping secrets.",
+              "arcEnd": "Says the debt out loud at the table.",
+              "arcSteps": [
+                {
+                  "label": "Ep 2",
+                  "text": "Changes the subject"
+                },
+                {
+                  "label": "Ep 5",
+                  "text": "Caught with the letter"
+                },
+                {
+                  "label": "Ep 7",
+                  "text": "Tells them everything"
+                }
+              ],
+              "portrait": null,
+              "sheet": []
+            }
+          ],
+          "places": [
+            {
+              "id": "place-1",
+              "name": "The Long Pour",
+              "slug": "INT. BAR - HARBOR FRONT",
+              "history": "Dad opened it in 1989. The V fell off the sign in 2011 and nobody fixed it.",
+              "rule": "Last call is whenever Luz says it is.",
+              "sound": "Ice machine hum, a jukebox stuck on side B",
+              "smell": "Lemon cleaner over old beer",
+              "light": "Amber practicals, one dead neon letter",
+              "feel": "Sticky rail, cold brass",
+              "characterIds": [
+                "char-marta",
+                "char-dan",
+                "char-luz"
+              ],
+              "sceneIdeas": [
+                "Marta counts the till while Dan talks to fill the silence.",
+                "The regulars notice the new lock on the office door."
+              ],
+              "cover": null,
+              "gallery": [],
+              "createdAt": "2026-07-01T09:56:00Z"
+            },
+            {
+              "id": "place-2",
+              "name": "The basement",
+              "slug": "INT. STORAGE UNDER THE BAR",
+              "history": "Old safe, keg shelf, the ice machine that hums all night.",
+              "rule": "Only family has the basement key.",
+              "sound": "Compressor kicking on, footsteps overhead",
+              "smell": "Wet cardboard",
+              "light": "One bare bulb on a pull chain",
+              "feel": "Cold concrete through your shoes",
+              "characterIds": [
+                "char-marta",
+                "char-dan"
+              ],
+              "sceneIdeas": [
+                "Marta finds the tape marks inside the ice machine.",
+                "Dan changes a keg so he doesn\u2019t have to answer."
+              ],
+              "cover": null,
+              "gallery": [],
+              "createdAt": "2026-07-01T10:03:00Z"
+            },
+            {
+              "id": "place-3",
+              "name": "Harbor Street",
+              "slug": "EXT. ACROSS FROM THE MARINA",
+              "history": "Two robberies this summer. Reyes parks under the broken streetlight.",
+              "rule": "From here you can see every light in the bar.",
+              "sound": "Halyards tapping masts",
+              "smell": "Diesel and low tide",
+              "light": "Sodium orange, one lamp out",
+              "feel": "Wind off the water",
+              "characterIds": [
+                "char-reyes",
+                "char-luz"
+              ],
+              "sceneIdeas": [
+                "Reyes logs what time the basement light goes on.",
+                "Luz walks home the long way and sees the car."
+              ],
+              "cover": null,
+              "gallery": [],
+              "createdAt": "2026-07-01T10:10:00Z"
+            },
+            {
+              "id": "place-4",
+              "name": "The house on Marina Row",
+              "slug": "INT. VEGA HOUSE - KITCHEN",
+              "history": "Same table since 1994. H\u00e9ctor\u2019s chair is still pulled out.",
+              "rule": "Nobody lies at this table. They just don\u2019t answer.",
+              "sound": "A kettle, a radio in Spanish",
+              "smell": "Coffee and sofrito",
+              "light": "Morning through lace",
+              "feel": "Vinyl tablecloth",
+              "characterIds": [
+                "char-marta",
+                "char-luz"
+              ],
+              "sceneIdeas": [
+                "Luz serves breakfast and avoids the envelope on the counter."
+              ],
+              "cover": null,
+              "gallery": [],
+              "createdAt": "2026-07-01T10:17:00Z"
+            }
+          ],
+          "setting": {
+            "where": "Harbor\u2019s End, a working harbor town on the Massachusetts coast",
+            "when": "Present day, late summer into fall",
+            "clock": "Sixty days until the balloon payment",
+            "economy": "Fishing is dying. Condos are coming."
+          },
+          "timeline": [
+            {
+              "id": "time-1",
+              "text": "H\u00e9ctor opens The Long Pour.",
+              "note": "",
+              "label": "1989",
+              "url": "",
+              "image": null,
+              "characterIds": [],
+              "open": false,
+              "createdAt": "2026-07-01T10:24:00Z"
+            },
+            {
+              "id": "time-2",
+              "text": "The V falls off the sign. Nobody fixes it.",
+              "note": "",
+              "label": "2011",
+              "url": "",
+              "image": null,
+              "characterIds": [],
+              "open": false,
+              "createdAt": "2026-07-01T10:31:00Z"
+            },
+            {
+              "id": "time-3",
+              "text": "Luz stops keeping the books. Dan takes over.",
+              "note": "",
+              "label": "2019",
+              "url": "",
+              "image": null,
+              "characterIds": [
+                "char-luz",
+                "char-dan"
+              ],
+              "open": false,
+              "createdAt": "2026-07-01T10:38:00Z"
+            },
+            {
+              "id": "time-4",
+              "text": "Dan signs the refinance alone.",
+              "note": "",
+              "label": "2024",
+              "url": "",
+              "image": null,
+              "characterIds": [
+                "char-dan"
+              ],
+              "open": false,
+              "createdAt": "2026-07-01T10:45:00Z"
+            },
+            {
+              "id": "time-5",
+              "text": "H\u00e9ctor dies. Marta comes home.",
+              "note": "",
+              "label": "2026",
+              "url": "",
+              "image": null,
+              "characterIds": [
+                "char-marta"
+              ],
+              "open": false,
+              "createdAt": "2026-07-01T10:52:00Z"
+            }
+          ],
+          "groups": [
+            {
+              "id": "group-1",
+              "text": "Harbor Savings",
+              "note": "The bank. Polite letters, hard deadline.",
+              "label": "",
+              "url": "",
+              "image": null,
+              "characterIds": [],
+              "open": false,
+              "createdAt": "2026-07-01T10:59:00Z"
+            },
+            {
+              "id": "group-2",
+              "text": "Harbor PD",
+              "note": "Two detectives, one unmarked car.",
+              "label": "",
+              "url": "",
+              "image": null,
+              "characterIds": [
+                "char-reyes"
+              ],
+              "open": false,
+              "createdAt": "2026-07-01T11:06:00Z"
+            },
+            {
+              "id": "group-3",
+              "text": "The regulars",
+              "note": "Six stools that see everything.",
+              "label": "",
+              "url": "",
+              "image": null,
+              "characterIds": [],
+              "open": false,
+              "createdAt": "2026-07-01T11:13:00Z"
+            },
+            {
+              "id": "group-4",
+              "text": "The Aldan brothers",
+              "note": "Loan sharks who front as a boat-repair yard. Dad owed them.",
+              "label": "",
+              "url": "",
+              "image": null,
+              "characterIds": [],
+              "open": false,
+              "createdAt": "2026-07-01T11:20:00Z"
+            },
+            {
+              "id": "group-5",
+              "text": "Marina Development",
+              "note": "Wants the block for condos.",
+              "label": "",
+              "url": "",
+              "image": null,
+              "characterIds": [],
+              "open": false,
+              "createdAt": "2026-07-01T11:27:00Z"
+            }
+          ],
+          "glossary": [
+            {
+              "id": "term-1",
+              "text": "Last call",
+              "note": "Whenever Luz says it is.",
+              "label": "",
+              "url": "",
+              "image": null,
+              "characterIds": [],
+              "open": false,
+              "createdAt": "2026-07-01T11:34:00Z"
+            },
+            {
+              "id": "term-2",
+              "text": "The V",
+              "note": "The letter that fell off the sign in 2011. It used to say VEGA\u2019S.",
+              "label": "",
+              "url": "",
+              "image": null,
+              "characterIds": [],
+              "open": false,
+              "createdAt": "2026-07-01T11:41:00Z"
+            },
+            {
+              "id": "term-3",
+              "text": "Side B",
+              "note": "The jukebox only plays one side.",
+              "label": "",
+              "url": "",
+              "image": null,
+              "characterIds": [],
+              "open": false,
+              "createdAt": "2026-07-01T11:48:00Z"
+            }
+          ],
+          "research": [
+            {
+              "id": "research-1",
+              "text": "How balloon mortgages work on small commercial property.",
+              "note": "",
+              "label": "",
+              "url": "",
+              "image": null,
+              "characterIds": [],
+              "open": false,
+              "createdAt": "2026-07-01T11:55:00Z"
+            },
+            {
+              "id": "research-2",
+              "text": "Commercial ice machines: where the cold coil sits.",
+              "note": "",
+              "label": "",
+              "url": "",
+              "image": null,
+              "characterIds": [],
+              "open": false,
+              "createdAt": "2026-07-01T12:02:00Z"
+            }
+          ],
+          "moodboard": [],
+          "references": [
+            {
+              "id": "ref-1",
+              "text": "Ozark",
+              "note": "The cold blue grade. Money as a family secret.",
+              "label": "Series, 2017",
+              "url": "",
+              "image": null,
+              "characterIds": [],
+              "open": false,
+              "createdAt": "2026-07-01T12:09:00Z"
+            },
+            {
+              "id": "ref-2",
+              "text": "The Bear",
+              "note": "Siblings and a debt. Overlapping dialogue in tight rooms.",
+              "label": "Series, 2022",
+              "url": "",
+              "image": null,
+              "characterIds": [],
+              "open": false,
+              "createdAt": "2026-07-01T12:16:00Z"
+            },
+            {
+              "id": "ref-3",
+              "text": "Mare of Easttown",
+              "note": "A town where everyone knows. Plain, lived-in faces.",
+              "label": "Limited series, 2021",
+              "url": "",
+              "image": null,
+              "characterIds": [],
+              "open": false,
+              "createdAt": "2026-07-01T12:23:00Z"
+            },
+            {
+              "id": "ref-4",
+              "text": "The Verdict",
+              "note": "Bar light. A lead who is tired before the story starts.",
+              "label": "Film, 1982",
+              "url": "",
+              "image": null,
+              "characterIds": [],
+              "open": false,
+              "createdAt": "2026-07-01T12:30:00Z"
+            }
+          ],
+          "shots": [
+            {
+              "id": "shot-1",
+              "text": "Bar at closing, one practical light",
+              "note": "",
+              "label": "",
+              "url": "",
+              "image": null,
+              "characterIds": [],
+              "open": false,
+              "createdAt": "2026-07-01T12:37:00Z"
+            },
+            {
+              "id": "shot-2",
+              "text": "Face lit by an open fridge",
+              "note": "",
+              "label": "",
+              "url": "",
+              "image": null,
+              "characterIds": [],
+              "open": false,
+              "createdAt": "2026-07-01T12:44:00Z"
+            },
+            {
+              "id": "shot-3",
+              "text": "Wide of the harbor, tiny figure",
+              "note": "",
+              "label": "",
+              "url": "",
+              "image": null,
+              "characterIds": [],
+              "open": false,
+              "createdAt": "2026-07-01T12:51:00Z"
+            },
+            {
+              "id": "shot-4",
+              "text": "Two-shot across a counter",
+              "note": "",
+              "label": "",
+              "url": "",
+              "image": null,
+              "characterIds": [],
+              "open": false,
+              "createdAt": "2026-07-01T12:58:00Z"
+            },
+            {
+              "id": "shot-5",
+              "text": "Car interior, watching a window",
+              "note": "",
+              "label": "",
+              "url": "",
+              "image": null,
+              "characterIds": [],
+              "open": false,
+              "createdAt": "2026-07-01T13:05:00Z"
+            },
+            {
+              "id": "shot-6",
+              "text": "Kitchen table, morning",
+              "note": "",
+              "label": "",
+              "url": "",
+              "image": null,
+              "characterIds": [],
+              "open": false,
+              "createdAt": "2026-07-01T13:12:00Z"
+            }
+          ],
+          "videos": [
+            {
+              "id": "video-1",
+              "text": "Lighting a bar interior with practicals",
+              "note": "Amber sources below eye level.",
+              "label": "",
+              "url": "",
+              "image": null,
+              "characterIds": [],
+              "open": false,
+              "createdAt": "2026-07-01T13:19:00Z"
+            },
+            {
+              "id": "video-2",
+              "text": "How to shoot a two-hander in one room",
+              "note": "Blocking for the till scene.",
+              "label": "",
+              "url": "",
+              "image": null,
+              "characterIds": [],
+              "open": false,
+              "createdAt": "2026-07-01T13:26:00Z"
+            },
+            {
+              "id": "video-3",
+              "text": "Harbor towns at blue hour",
+              "note": "Texture for Harbor Street.",
+              "label": "",
+              "url": "",
+              "image": null,
+              "characterIds": [],
+              "open": false,
+              "createdAt": "2026-07-01T13:33:00Z"
+            }
+          ],
+          "palettes": [
+            {
+              "id": "palette-1",
+              "name": "Main palette",
+              "swatches": [
+                {
+                  "hex": "#0F1720",
+                  "name": "Harbor night"
+                },
+                {
+                  "hex": "#2B3D52",
+                  "name": "Blue hour"
+                },
+                {
+                  "hex": "#3D6A73",
+                  "name": "Low tide"
+                },
+                {
+                  "hex": "#C08A4A",
+                  "name": "Bar amber"
+                },
+                {
+                  "hex": "#B0503C",
+                  "name": "Neon red"
+                }
+              ],
+              "createdAt": "2026-07-01T13:40:00Z"
+            },
+            {
+              "id": "palette-2",
+              "name": "Interiors",
+              "swatches": [
+                {
+                  "hex": "#17120E",
+                  "name": "Back bar"
+                },
+                {
+                  "hex": "#7A4A18",
+                  "name": "Whiskey"
+                },
+                {
+                  "hex": "#D8B070",
+                  "name": "Brass"
+                },
+                {
+                  "hex": "#E8D3A8",
+                  "name": "Lace light"
+                },
+                {
+                  "hex": "#9BB7BF",
+                  "name": "Fog"
+                }
+              ],
+              "createdAt": "2026-07-01T13:47:00Z"
+            }
+          ],
+          "tracks": [
+            {
+              "id": "track-1",
+              "text": "Harbor Lights",
+              "note": "Slow guitar",
+              "label": "Teaser",
+              "url": "",
+              "image": null,
+              "characterIds": [],
+              "open": false,
+              "createdAt": "2026-07-01T13:54:00Z"
+            },
+            {
+              "id": "track-2",
+              "text": "Sixty Days",
+              "note": "Low piano",
+              "label": "Act one",
+              "url": "",
+              "image": null,
+              "characterIds": [],
+              "open": false,
+              "createdAt": "2026-07-01T14:01:00Z"
+            },
+            {
+              "id": "track-3",
+              "text": "Ice Machine",
+              "note": "Hum and pulse",
+              "label": "Act two",
+              "url": "",
+              "image": null,
+              "characterIds": [],
+              "open": false,
+              "createdAt": "2026-07-01T14:08:00Z"
+            },
+            {
+              "id": "track-4",
+              "text": "Last Call",
+              "note": "Strings",
+              "label": "Act four",
+              "url": "",
+              "image": null,
+              "characterIds": [],
+              "open": false,
+              "createdAt": "2026-07-01T14:15:00Z"
+            }
+          ],
+          "motifs": [
+            {
+              "id": "motif-1",
+              "text": "Ice",
+              "note": "",
+              "label": "",
+              "url": "",
+              "image": null,
+              "characterIds": [],
+              "open": false,
+              "createdAt": "2026-07-01T14:22:00Z"
+            },
+            {
+              "id": "motif-2",
+              "text": "Clean glasses",
+              "note": "",
+              "label": "",
+              "url": "",
+              "image": null,
+              "characterIds": [],
+              "open": false,
+              "createdAt": "2026-07-01T14:29:00Z"
+            },
+            {
+              "id": "motif-3",
+              "text": "Folded paper",
+              "note": "",
+              "label": "",
+              "url": "",
+              "image": null,
+              "characterIds": [],
+              "open": false,
+              "createdAt": "2026-07-01T14:36:00Z"
+            },
+            {
+              "id": "motif-4",
+              "text": "The broken sign",
+              "note": "",
+              "label": "",
+              "url": "",
+              "image": null,
+              "characterIds": [],
+              "open": false,
+              "createdAt": "2026-07-01T14:43:00Z"
+            },
+            {
+              "id": "motif-5",
+              "text": "Lights going off",
+              "note": "",
+              "label": "",
+              "url": "",
+              "image": null,
+              "characterIds": [],
+              "open": false,
+              "createdAt": "2026-07-01T14:50:00Z"
+            }
+          ],
+          "tone": {
+            "dials": [
+              {
+                "left": "Funny",
+                "right": "Serious",
+                "value": 68
+              },
+              {
+                "left": "Warm",
+                "right": "Cold",
+                "value": 40
+              },
+              {
+                "left": "Slow burn",
+                "right": "Propulsive",
+                "value": 35
+              },
+              {
+                "left": "Grounded",
+                "right": "Heightened",
+                "value": 22
+              }
+            ],
+            "words": [
+              "Lived-in",
+              "Dry",
+              "Tender",
+              "Tense",
+              "Unhurried"
+            ]
+          },
+          "moments": [
+            {
+              "id": "moment-1",
+              "text": "Marta comes home and finds the $40,000 gone.",
+              "note": "",
+              "label": "Teaser",
+              "url": "",
+              "image": null,
+              "characterIds": [
+                "char-marta"
+              ],
+              "open": false,
+              "createdAt": "2026-07-01T14:57:00Z"
+            },
+            {
+              "id": "moment-2",
+              "text": "Marta stays. \u201cVega and Vega.\u201d",
+              "note": "",
+              "label": "Act one out",
+              "url": "",
+              "image": null,
+              "characterIds": [
+                "char-marta",
+                "char-dan"
+              ],
+              "open": false,
+              "createdAt": "2026-07-01T15:04:00Z"
+            },
+            {
+              "id": "moment-3",
+              "text": "Something has to raise the stakes here.",
+              "note": "",
+              "label": "",
+              "url": "",
+              "image": null,
+              "characterIds": [],
+              "open": true,
+              "createdAt": "2026-07-01T15:11:00Z"
+            },
+            {
+              "id": "moment-4",
+              "text": "Reyes knocks on the door at closing.",
+              "note": "",
+              "label": "Midpoint",
+              "url": "",
+              "image": null,
+              "characterIds": [
+                "char-reyes",
+                "char-dan"
+              ],
+              "open": false,
+              "createdAt": "2026-07-01T15:18:00Z"
+            },
+            {
+              "id": "moment-5",
+              "text": "Luz knew about the debt all along.",
+              "note": "",
+              "label": "Twist",
+              "url": "",
+              "image": null,
+              "characterIds": [
+                "char-luz"
+              ],
+              "open": false,
+              "createdAt": "2026-07-01T15:25:00Z"
+            },
+            {
+              "id": "moment-6",
+              "text": "How does Marta forgive Dan?",
+              "note": "",
+              "label": "",
+              "url": "",
+              "image": null,
+              "characterIds": [
+                "char-marta",
+                "char-dan"
+              ],
+              "open": true,
+              "createdAt": "2026-07-01T15:32:00Z"
+            },
+            {
+              "id": "moment-7",
+              "text": "Marta behind the bar, pouring, like Dad did.",
+              "note": "",
+              "label": "Ending",
+              "url": "",
+              "image": null,
+              "characterIds": [
+                "char-marta"
+              ],
+              "open": false,
+              "createdAt": "2026-07-01T15:39:00Z"
+            }
+          ],
+          "lines": [
+            {
+              "id": "line-1",
+              "text": "DAN: That\u2019s the \u201cDanny, what did you do\u201d face.",
+              "note": "",
+              "label": "",
+              "url": "",
+              "image": null,
+              "characterIds": [
+                "char-dan"
+              ],
+              "open": false,
+              "createdAt": "2026-07-01T15:46:00Z"
+            },
+            {
+              "id": "line-2",
+              "text": "MARTA: Dad kept good books. Did you?",
+              "note": "",
+              "label": "",
+              "url": "",
+              "image": null,
+              "characterIds": [
+                "char-marta"
+              ],
+              "open": false,
+              "createdAt": "2026-07-01T15:53:00Z"
+            },
+            {
+              "id": "line-3",
+              "text": "LUZ: En esta casa no se miente.",
+              "note": "In this house, nobody lies.",
+              "label": "",
+              "url": "",
+              "image": null,
+              "characterIds": [
+                "char-luz"
+              ],
+              "open": false,
+              "createdAt": "2026-07-01T16:00:00Z"
+            },
+            {
+              "id": "line-4",
+              "text": "REYES: Soda water. I\u2019m working.",
+              "note": "",
+              "label": "",
+              "url": "",
+              "image": null,
+              "characterIds": [
+                "char-reyes"
+              ],
+              "open": false,
+              "createdAt": "2026-07-01T16:07:00Z"
+            }
+          ],
+          "cards": [
+            {
+              "id": "card-1",
+              "kind": "Idea",
+              "text": "Cash taped inside an ice machine.",
+              "sourceSection": "spark",
+              "sourceId": "idea-1",
+              "createdAt": "2026-07-01T16:14:00Z"
+            },
+            {
+              "id": "card-2",
+              "kind": "Reference",
+              "text": "The Bear",
+              "sourceSection": "vibe",
+              "sourceId": "ref-2",
+              "createdAt": "2026-07-01T16:21:00Z"
+            },
+            {
+              "id": "card-3",
+              "kind": "Scene",
+              "text": "Reyes knocks on the door at closing.",
+              "sourceSection": "shape",
+              "sourceId": "moment-4",
+              "createdAt": "2026-07-01T16:28:00Z"
+            },
+            {
+              "id": "card-4",
+              "kind": "Dialogue",
+              "text": "REYES: Soda water. I\u2019m working.",
+              "sourceSection": "notebook",
+              "sourceId": "line-4",
+              "createdAt": "2026-07-01T16:35:00Z"
+            }
+          ]
+        }
       },
       "ledger": [
         {
