@@ -10,7 +10,8 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "e2e": "playwright test --config=e2e/playwright.config.ts",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "e2e:hosted": "playwright test --config=e2e/hosted/playwright.config.ts"
   },
   "dependencies": {
     "contract": "*",

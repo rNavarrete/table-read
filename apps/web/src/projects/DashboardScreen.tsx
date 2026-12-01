@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { ProjectSummary } from 'contract'
 import { listProjects } from '../api/client'
+import { AccountMenu } from '../account/AccountMenu'
+import { useMe } from '../account/useMe'
+import { SettingsPanel } from '../shell/SettingsPanel'
 import { RecipePicker } from '../onboarding/RecipePicker'
 import { ProjectRow } from './ProjectRow'
 
@@ -142,6 +145,8 @@ export function DashboardScreen() {
   const [search, setSearch] = useState('')
   const [reloadKey, setReloadKey] = useState(0)
   const [isChooserOpen, setIsChooserOpen] = useState(false)
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false)
+  const me = useMe()
 
   useEffect(() => {
     let cancelled = false
@@ -216,16 +221,14 @@ export function DashboardScreen() {
           >
             + New project
           </button>
-          <button type="button" className="hover:text-tr-text-secondary">
-            Settings
-          </button>
           <button
             type="button"
-            aria-label="User menu"
-            className="h-8 w-8 rounded-chip bg-tr-surface-clay text-tr-text-secondary"
+            onClick={() => setIsSettingsOpen(true)}
+            className="hover:text-tr-text-secondary"
           >
-            RN
+            Settings
           </button>
+          <AccountMenu me={me} onOpenSettings={() => setIsSettingsOpen(true)} />
         </div>
       </header>
 
@@ -327,6 +330,10 @@ export function DashboardScreen() {
         </section>
       </main>
       {isChooserOpen && <PathChooser onClose={() => setIsChooserOpen(false)} />}
+      <SettingsPanel
+        open={isSettingsOpen}
+        onClose={() => setIsSettingsOpen(false)}
+      />
     </div>
   )
 }

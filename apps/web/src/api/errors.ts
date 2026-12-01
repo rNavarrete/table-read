@@ -40,7 +40,10 @@ function isErrorEnvelope(body: unknown): body is { error: ApiErrorBody } {
  * 502 from the dev proxy if the api process isn't up) — every caller can
  * still rely on `.status`/`.message` either way.
  */
-export async function toApiError(response: Response): Promise<ApiError> {
+export async function toApiError(
+  response: Response,
+  { redirectWhenSignedOut = true }: { redirectWhenSignedOut?: boolean } = {},
+): Promise<ApiError> {
   let body: unknown = null
   try {
     body = await response.json()
@@ -48,10 +51,26 @@ export async function toApiError(response: Response): Promise<ApiError> {
     // non-JSON body (e.g. a proxy error page) — fall through to the generic case
   }
   if (isErrorEnvelope(body)) {
-    return new ApiError(response.status, body.error)
+    const error = new ApiError(response.status, body.error)
+    if (redirectWhenSignedOut && error.code === 'UNAUTHENTICATED') {
+      redirectToSignIn()
+    }
+    return error
   }
   return new ApiError(response.status, {
     code: 'UNKNOWN',
     message: `request failed with status ${response.status}`,
   })
+}
+
+/**
+ * Hosted mode (T12.1): the session ended while the app was open, so the
+ * next API call answered 401 `UNAUTHENTICATED`. Send the writer to sign in,
+ * and back here afterwards. Local mode never answers 401.
+ */
+export function redirectToSignIn(): void {
+  const { pathname, search } = window.location
+  if (pathname.startsWith('/signin')) return
+  const next = encodeURIComponent(pathname + search)
+  window.location.assign(`/signin?next=${next}`)
 }

@@ -1,0 +1,79 @@
+// Sign-in (T12.1, data contract §4 "Account"). Bare `fetch`, like
+// useLlmMode, so screens whose tests module-mock api/client needn't know
+// about it.
+import type { Me, SignInLinkPeek } from 'contract'
+import { toApiError } from '../api/errors'
+
+const BASE = '/api/v1'
+
+async function post(path: string, body?: unknown): Promise<Response> {
+  const res = await fetch(`${BASE}${path}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  })
+  if (!res.ok) throw await toApiError(res, { redirectWhenSignedOut: false })
+  return res
+}
+
+export async function getMe(): Promise<Me> {
+  const res = await fetch(`${BASE}/me`)
+  if (!res.ok) throw await toApiError(res, { redirectWhenSignedOut: false })
+  return (await res.json()) as Me
+}
+
+export async function requestSignInLink(email: string): Promise<void> {
+  await post('/auth/link', { email })
+}
+
+export async function peekSignInLink(token: string): Promise<SignInLinkPeek> {
+  return (await (await post('/auth/peek', { token })).json()) as SignInLinkPeek
+}
+
+export async function verifySignInLink(token: string): Promise<Me> {
+  return (await (await post('/auth/verify', { token })).json()) as Me
+}
+
+export async function signOut(): Promise<void> {
+  await post('/auth/signout')
+}
+
+// Where to go after signing in. The link may be opened in another tab, so
+// the page the writer asked for is kept in localStorage, not the URL.
+const NEXT_KEY = 'tableread.signin.next'
+
+/** Only same-site paths: never `//host` or a full URL. */
+export function safeNext(next: string | null | undefined): string {
+  if (!next || !next.startsWith('/') || next.startsWith('//'))
+    return '/projects'
+  if (next.startsWith('/signin')) return '/projects'
+  return next
+}
+
+export function rememberNext(next: string | null): void {
+  try {
+    localStorage.setItem(NEXT_KEY, safeNext(next))
+  } catch {
+    // Private mode: the writer lands on /projects instead.
+  }
+}
+
+export function takeNext(): string {
+  try {
+    const next = localStorage.getItem(NEXT_KEY)
+    localStorage.removeItem(NEXT_KEY)
+    return safeNext(next)
+  } catch {
+    return '/projects'
+  }
+}
+
+/** "rolando.navarrete@…" → "RN"; "dana@…" → "DA". */
+export function initialsFor(email: string | null | undefined): string {
+  if (!email) return ''
+  const local = email.split('@')[0] ?? ''
+  const parts = local.split(/[._+-]+/).filter(Boolean)
+  const letters =
+    parts.length >= 2 ? parts[0][0] + parts[1][0] : local.slice(0, 2)
+  return letters.toUpperCase()
+}

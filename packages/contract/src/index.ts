@@ -1165,6 +1165,42 @@ export const ProjectRestoreRequest = z.object({
 })
 export type ProjectRestoreRequest = z.infer<typeof ProjectRestoreRequest>
 
+// ── Account (T12.1, data contract §4 "Account") ──
+
+/** `TABLEREAD_MODE`: `local` (one implicit writer, no sign-in) or `hosted`. */
+export const AppMode = z.enum(['local', 'hosted'])
+export type AppMode = z.infer<typeof AppMode>
+
+/** `GET /me` — who is signed in. `email` is null in local mode. `hasApiKey`
+ * and `keyHint` describe the writer's own Anthropic key (T12.3); `keyHint`
+ * is at most its last 4 characters. */
+export const Me = z.object({
+  mode: AppMode,
+  email: z.string().nullable(),
+  hasApiKey: z.boolean(),
+  keyHint: z.string().nullable(),
+  llmMode: z.enum(['real', 'mock', 'unconfigured']),
+})
+export type Me = z.infer<typeof Me>
+
+/** `POST /auth/link` — email me a sign-in link. */
+export const SignInLinkRequest = z.object({
+  email: z.string().min(3).max(254),
+})
+export type SignInLinkRequest = z.infer<typeof SignInLinkRequest>
+
+/** `POST /auth/peek` and `POST /auth/verify` — the token from the link. */
+export const SignInTokenRequest = z.object({
+  token: z.string().min(1).max(200),
+})
+export type SignInTokenRequest = z.infer<typeof SignInTokenRequest>
+
+/** `POST /auth/peek` — whose link this is, without using it up. */
+export const SignInLinkPeek = z.object({
+  email: z.string(),
+})
+export type SignInLinkPeek = z.infer<typeof SignInLinkPeek>
+
 // ─────────────────────────────────────────────────────────────────────────
 // §2. Generation / Review types
 // ─────────────────────────────────────────────────────────────────────────

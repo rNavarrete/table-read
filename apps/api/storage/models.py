@@ -264,3 +264,47 @@ class SuggestionHistoryRow(Base):
     project_id: Mapped[str] = mapped_column(ForeignKey("projects.id"), index=True)
     text: Mapped[str]
     embedding: Mapped[list | None] = mapped_column(JSON, default=None)
+
+
+# ── Accounts (T12.1). Storage-only: none of these rows is a wire type. ──
+
+
+class UserRow(Base):
+    """One writer. Only exists in hosted mode; local mode has one implicit
+    writer and no row."""
+
+    __tablename__ = "users"
+
+    id: Mapped[str] = mapped_column(primary_key=True)
+    # Lowercased and stripped before it gets here (auth/service.py).
+    email: Mapped[str] = mapped_column(unique=True, index=True)
+    created_at: Mapped[datetime] = mapped_column(default=_utcnow)
+    last_sign_in_at: Mapped[datetime | None] = mapped_column(default=None)
+
+
+class LoginTokenRow(Base):
+    """One emailed sign-in link. Only the token's SHA-256 is stored, so a
+    copy of the database can't sign anyone in. `requester_ip` exists only to
+    count link requests per address for throttling."""
+
+    __tablename__ = "login_tokens"
+
+    token_hash: Mapped[str] = mapped_column(primary_key=True)
+    user_email: Mapped[str] = mapped_column(index=True)
+    requester_ip: Mapped[str | None] = mapped_column(index=True, default=None)
+    created_at: Mapped[datetime] = mapped_column(default=_utcnow, index=True)
+    expires_at: Mapped[datetime]
+    used_at: Mapped[datetime | None] = mapped_column(default=None)
+
+
+class SessionRow(Base):
+    """A signed-in browser. The cookie holds the token; only its SHA-256 is
+    stored here."""
+
+    __tablename__ = "sessions"
+
+    token_hash: Mapped[str] = mapped_column(primary_key=True)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
+    created_at: Mapped[datetime] = mapped_column(default=_utcnow)
+    expires_at: Mapped[datetime]
+    last_seen_at: Mapped[datetime] = mapped_column(default=_utcnow)

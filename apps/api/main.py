@@ -1,7 +1,14 @@
 """Table Read API entrypoint."""
 
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 
+from auth.config import check_hosted_config
+from auth.gate import HostedGate
+from auth.routes import auth_router, me_router
+from auth.web import web_router
 from errors import register_error_handlers
 from import_diagnostics import configure_import_diagnostics_logging
 from routes import change_sets_router, flags_router, ledger_router, router
@@ -15,8 +22,22 @@ Base.metadata.create_all(bind=engine)
 ensure_storage_schema()
 configure_import_diagnostics_logging()
 
-app = FastAPI(title="Table Read API")
+
+
+@asynccontextmanager
+async def _lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    # T12.1: a hosted server without its origin or email settings refuses to
+    # start. Local mode (the default) checks nothing new.
+    check_hosted_config()
+    yield
+
+
+app = FastAPI(title="Table Read API", lifespan=_lifespan)
 register_error_handlers(app)
+# T12.1: in hosted mode, the Origin check and sign-in in front of /api.
+app.add_middleware(HostedGate)
+app.include_router(auth_router)
+app.include_router(me_router)
 app.include_router(router)
 app.include_router(ledger_router)
 app.include_router(flags_router)
@@ -41,3 +62,7 @@ def health() -> dict[str, str]:
 @app.get("/api/v1/health")
 def api_health() -> dict[str, str]:
     return _health_payload()
+
+
+# Last: in hosted mode, the built web app for every other GET path.
+app.include_router(web_router)
