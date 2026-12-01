@@ -25,20 +25,19 @@ import json
 import logging
 from collections.abc import Callable, Iterable, Iterator
 
-import anthropic
 from pydantic import ValidationError
 
 from drama_manager import ledger_filter, locks, render
 from drama_manager.ledger_filter import RelevanceContext
-from llm.errors import LlmTimeoutError, SchemaInvalidLlmError
+from llm.errors import SchemaInvalidLlmError
 from llm.protocol import LlmClient
+from llm.writer_client import LLM_FAILURES, llm_api_error
 from schemas import BeatCandidate
 
 _logger = logging.getLogger("drama_manager.candidates")
 
 CANDIDATE_COUNT = 3
 TOKEN_BUDGET = 6000
-_LLM_UNAVAILABLE = "LLM_UNAVAILABLE"  # data contract §4 (route/stream-layer mapping)
 
 CRAFT_COUNTS = {"fast": 1, "standard": 3, "considered": 3}
 
@@ -617,8 +616,8 @@ def _stream_attempt(stream_fn: StreamFn, system: str, user: str) -> Iterator[Eve
             if prefix is not None and len(prefix) > len(emitted):
                 yield (DELTA, {"text": prefix[len(emitted):]})
                 emitted = prefix
-    except (anthropic.APIError, LlmTimeoutError):
-        return ("unavailable", None)
+    except LLM_FAILURES as exc:
+        return ("unavailable", exc)
 
     if not buffer:
         return ("invalid_schema", "no tool call was made")
@@ -677,12 +676,15 @@ def _stream_one(
     if status == "unavailable":
         # Obligation 1: raw SDK transport/availability errors → LLM_UNAVAILABLE,
         # SSE-shaped (the 200 response has already begun; the error is an event).
+        # On a writer's own key (T12.4) the code says why: a rejected key,
+        # no credits, rate limited, or the key changed mid-stream.
+        failure = llm_api_error(payload)
         _logger.info(
-            "candidate stream nonce=%s retried=%s failed=LLM_UNAVAILABLE", nonce, retried
+            "candidate stream nonce=%s retried=%s failed=%s", nonce, retried, failure.code
         )
         yield (
             CANDIDATE_FAILED,
-            {"error": {"code": _LLM_UNAVAILABLE, "message": "the language model is unavailable"}},
+            {"error": {"code": failure.code, "message": failure.message}},
         )
         return None
 

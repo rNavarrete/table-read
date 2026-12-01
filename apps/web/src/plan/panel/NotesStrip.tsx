@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { LedgerFact, Scene } from 'contract'
-import { ApiError } from '../../api/errors'
+import { ApiError, writerKeyMessage } from '../../api/errors'
 import { plural } from '../../projects/wizard/board/boardText'
 import { CRAFT_LABELS, CRAFT_SOURCES } from '../craftSources'
 import {
@@ -58,6 +58,7 @@ const FIX_ERRORS: Record<string, string> = {
   LLM_UNAVAILABLE: 'The AI service is unavailable right now. Nothing changed.',
 }
 const fixErrorText = (err: unknown) =>
+  writerKeyMessage(err) ||
   (err instanceof ApiError && FIX_ERRORS[err.code]) ||
   "Couldn't open Review. Nothing changed; try again."
 

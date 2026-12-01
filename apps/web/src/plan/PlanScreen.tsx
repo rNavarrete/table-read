@@ -764,6 +764,16 @@ export function PlanScreen() {
                   : patcher.error.message}
             </Toast>
           )}
+          {patcher.skippedCheck && !patcher.error && (
+            <Toast onDismiss={patcher.dismissSkippedCheck}>
+              <span data-testid="plan-check-skipped">
+                {patcher.skippedCheck}{' '}
+                <a href="/account" className="underline">
+                  Open Settings
+                </a>
+              </span>
+            </Toast>
+          )}
           {dismissal.error && (
             <Toast tone="danger" onDismiss={dismissal.clearError}>
               {dismissal.error}

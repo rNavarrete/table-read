@@ -35,7 +35,7 @@ Table Read is a structural co-writing tool for episodic TV writers. Read `docs/n
 
 ## Hard rules
 
-1. **Never call the Anthropic API in tests.** Use `MockLlmClient`. The real client is constructed only in app startup and `make evals`.
+1. **Never call the Anthropic API in tests.** Use `MockLlmClient`. A real client is constructed only by `llm/factory.py`: once per process in local mode (`llm/dependency.py`), per writer from their own key in hosted mode (`llm/writer_client.py`, whose `inner_factory` tests replace with the mock), and in `make evals`.
 2. **Locks are sacred.** Any code path that regenerates content MUST route through the lock filter (`drama_manager/locks.py`). If you write a new generation path, add a lock-violation test before the feature test. The lock-violation eval gate is zero, not "low".
 3. **Schema changes touch every home or none:** Zod (`packages/contract`), Pydantic (`schemas.py`), and the data-contract doc — plus, for LLM operation schemas (data contract §2a), the prompt-spec summary (`docs/tableread-prompt-spec.md`) and the regenerated `config/tool_schemas/`. `make check-contract` enforces Zod↔Pydantic↔tool-schemas and is required before merging any schema change; you update the docs. A tool-schema diff triggers the `make evals` requirement (rule 7).
 4. **Every mutation snapshots.** No direct doc writes outside the snapshot transaction helper (`storage/snapshots.py`).

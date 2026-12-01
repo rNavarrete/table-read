@@ -22,6 +22,26 @@ export class ApiError extends Error {
   }
 }
 
+/**
+ * Failures on the writer's own Anthropic key (T12.4, hosted mode): no key, a
+ * rejected key, no credits, or their rate limit. The server's message for
+ * these is fixed writer copy that says what to do, so screens show it as is
+ * instead of their generic "AI unavailable" line.
+ */
+export const WRITER_KEY_CODES: ReadonlySet<string> = new Set([
+  'API_KEY_REQUIRED',
+  'API_KEY_INVALID',
+  'API_CREDITS_EXHAUSTED',
+  'LLM_RATE_LIMITED',
+])
+
+/** The writer-facing message for a key failure, or null for anything else. */
+export function writerKeyMessage(err: unknown): string | null {
+  return err instanceof ApiError && WRITER_KEY_CODES.has(err.code)
+    ? err.message
+    : null
+}
+
 function isErrorEnvelope(body: unknown): body is { error: ApiErrorBody } {
   if (typeof body !== 'object' || body === null || !('error' in body))
     return false

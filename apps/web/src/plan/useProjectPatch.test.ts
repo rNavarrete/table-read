@@ -87,6 +87,30 @@ describe('useProjectPatch', () => {
     )
   })
 
+  it('keeps an edit saved without its check and says so (T12.4)', async () => {
+    const before = project('Before')
+    const server = project('Saved')
+    const message =
+      "Not checked for contradictions — your Anthropic key isn't working."
+    patchProjectMock.mockResolvedValue({
+      project: server,
+      consistencyFlags: [],
+      checkSkipped: { code: 'API_CREDITS_EXHAUSTED', message },
+    })
+    const setProject = vi.fn()
+    const { result } = renderHook(() =>
+      useProjectPatch('proj-x', before, setProject),
+    )
+    await act(async () => {
+      await result.current.patch([], project('Optimistic'))
+    })
+    expect(setProject).toHaveBeenLastCalledWith(server)
+    expect(result.current.error).toBeNull()
+    expect(result.current.skippedCheck).toBe(message)
+    act(() => result.current.dismissSkippedCheck())
+    expect(result.current.skippedCheck).toBeNull()
+  })
+
   it('rolls back to the exact pre-patch project on a 4xx/5xx, and surfaces the error', async () => {
     const before = project('Before')
     const optimistic = project('Optimistic')

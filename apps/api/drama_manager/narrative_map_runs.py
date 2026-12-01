@@ -20,6 +20,7 @@ import anthropic
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from auth import config
 from drama_manager import render
 from drama_manager.narrative_map import (
     NarrativeMapValidationError,
@@ -49,6 +50,7 @@ from drama_manager.narrative_map_analysis import (
 from import_diagnostics import import_run_context
 from llm.errors import LlmTimeoutError, SchemaInvalidLlmError
 from llm.protocol import LlmClient
+from llm.writer_client import KEY_CHANGED_MESSAGE, KeyChanged, provider_failure
 from schemas import InferredNarrativeMapSynthesis, NarrativeMapVerification
 from storage import snapshots
 from storage.db import SessionLocal
@@ -299,6 +301,37 @@ def _retry_allowed(run: NarrativeMapRunRow) -> bool:
     return _resume_available(run)
 
 
+# Hosted mode (T12.4): failures on the writer's own key, each resumable once
+# the writer fixes it. `API_KEY_REQUIRED` is a key changed mid-run.
+_WRITER_KEY_CODES = frozenset(
+    {"API_KEY_INVALID", "API_CREDITS_EXHAUSTED", "LLM_RATE_LIMITED"}
+)
+_RESUME_AT_ONCE_CODES = _WRITER_KEY_CODES | {"LLM_UNAVAILABLE", "API_KEY_REQUIRED"}
+
+
+def other_active_run(
+    session: Session, owner_user_id: str, *, project_id: str, source_snapshot_id: str
+) -> NarrativeMapRunRow | None:
+    """The writer's queued or running map on anything but this exact source
+    (T12.4: one map run per writer at a time). A run whose worker died is not
+    active; it is resumed or failed by its own project's next request."""
+    rows = (
+        session.query(NarrativeMapRunRow)
+        .join(ProjectRow, ProjectRow.id == NarrativeMapRunRow.project_id)
+        .filter(
+            ProjectRow.owner_user_id == owner_user_id,
+            NarrativeMapRunRow.status.in_(("queued", "running")),
+        )
+        .all()
+    )
+    for row in rows:
+        if row.project_id == project_id and row.source_snapshot_id == source_snapshot_id:
+            continue
+        if not _is_recoverable_interruption(row):
+            return row
+    return None
+
+
 def _synthesis_resume_available(run: NarrativeMapRunRow) -> bool:
     return (
         run.status == "failed"
@@ -311,7 +344,7 @@ def _resume_available(run: NarrativeMapRunRow) -> bool:
     """A failed run that continues from its own checkpoints as they stand."""
     if run.status != "failed":
         return False
-    if run.error_code == "LLM_UNAVAILABLE" or _synthesis_resume_available(run):
+    if run.error_code in _RESUME_AT_ONCE_CODES or _synthesis_resume_available(run):
         return True
     return (
         run.error_code in {"LLM_TIMEOUT", "WORKER_INTERRUPTED"}
@@ -931,9 +964,18 @@ def execute_run(run_id: str, llm: LlmClient) -> None:
             "SCHEMA_INVALID_LLM",
             "The model returned an invalid analysis shape. No Narrative Map was saved.",
         )
+    except KeyChanged:
+        # The writer replaced or removed their key (T12.4): stopped at this
+        # step with nothing in flight, so it resumes at once on the new key.
+        _fail_run(session, run_id, "API_KEY_REQUIRED", KEY_CHANGED_MESSAGE)
     except (anthropic.APIStatusError, anthropic.APIConnectionError) as exc:
         status = getattr(exc, "status_code", None)
-        if status == 504:
+        failure = provider_failure(exc, hosted=config.is_hosted())
+        if failure is not None and failure.code in _WRITER_KEY_CODES:
+            # On a writer's own key a rejected key, an empty balance or their
+            # rate limit is theirs to fix, and the run resumes once they have.
+            _fail_run(session, run_id, failure.code, failure.message)
+        elif status == 504:
             # A gateway timeout may have run and been billed, like any timeout.
             _fail_run(session, run_id, "LLM_TIMEOUT", _TIMEOUT_MESSAGE)
         elif status is None or status == 429 or status >= 500:

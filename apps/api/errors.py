@@ -46,3 +46,11 @@ def register_error_handlers(app: FastAPI) -> None:
                 }
             },
         )
+
+    from llm.writer_client import KeyChanged, llm_api_error
+
+    @app.exception_handler(KeyChanged)
+    async def handle_key_changed(request: Request, exc: KeyChanged) -> JSONResponse:
+        # A model call on a path with no try around it: the writer's key
+        # changed mid-request (T12.4). Same envelope as everywhere else.
+        return await handle_api_error(request, llm_api_error(exc))

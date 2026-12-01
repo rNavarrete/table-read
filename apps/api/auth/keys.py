@@ -147,6 +147,32 @@ def validate(api_key: str) -> bool:
     return True
 
 
+# What an AI action says to a hosted writer without a working key (T12.4).
+KEY_REQUIRED_MESSAGE = "Add your Anthropic API key in Settings to use this."
+
+
+def _stop_running_work(user_id: str) -> None:
+    """A new or removed key stops this writer's imports and map runs at
+    their next step (T12.4)."""
+    from llm import writer_client
+
+    writer_client.stop_writer(user_id)
+
+
+def record_status(user_id: str, status: str) -> None:
+    """What a call showed about the key: rejected, out of credits, or
+    working again (T12.4). Its own session, as calls run outside requests."""
+    from storage.db import SessionLocal
+
+    with SessionLocal() as db:
+        row = db.get(ApiKeyRow, user_id)
+        if row is not None and row.status != status:
+            row.status = status
+            if status == KeyStatus.ok:
+                row.last_validated_at = _utcnow()
+            db.commit()
+
+
 def save_key(session: Session, user_id: str, api_key: str) -> SavedKey:
     """Validate, encrypt and store (replacing any earlier key)."""
     validated = validate(api_key)
@@ -161,6 +187,7 @@ def save_key(session: Session, user_id: str, api_key: str) -> SavedKey:
     row.created_at = now
     row.last_validated_at = now if validated else None
     session.commit()
+    _stop_running_work(user_id)
     return SavedKey(hint=row.key_hint, validated=validated)
 
 
@@ -169,6 +196,7 @@ def remove_key(session: Session, user_id: str) -> None:
     if row is not None:
         session.delete(row)
         session.commit()
+    _stop_running_work(user_id)
 
 
 def key_row(session: Session, user_id: str) -> ApiKeyRow | None:
@@ -193,3 +221,12 @@ def load_key(session: Session, user_id: str) -> str | None:
         row.status = KeyStatus.invalid
         session.commit()
         return None
+
+
+def _install_status_recorder() -> None:
+    from llm import writer_client
+
+    writer_client.status_recorder = record_status
+
+
+_install_status_recorder()
