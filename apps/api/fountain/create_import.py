@@ -32,7 +32,6 @@ import logging
 from collections.abc import Generator
 from time import monotonic
 
-import anthropic
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -50,6 +49,7 @@ from import_diagnostics import import_run_context, new_import_run_id
 from llm import costs
 from llm.errors import LlmTimeoutError, SchemaInvalidLlmError, log_llm_unavailable
 from llm.protocol import LlmClient
+from llm.writer_client import LLM_FAILURES, llm_api_error
 from sse import format_sse
 from storage import snapshots
 from storage.models import ImportRunRow, SnapshotRow
@@ -407,25 +407,30 @@ def create_and_import_events(
             )
         yield _failed_frame("SCHEMA_INVALID_LLM", str(exc))
         return
-    except (anthropic.APIError, LlmTimeoutError) as exc:
-        # SSE already started (HTTP 200): surface LLM_UNAVAILABLE as a terminal
-        # event. Log class/status/op only — never message/body (hard rule 5).
-        _log_import_failed(run_id, current_stage, started_at, "LLM_UNAVAILABLE", exc)
+    except LLM_FAILURES as exc:
+        # SSE already started (HTTP 200): surface the mapped provider failure
+        # (LLM_UNAVAILABLE, or on a writer's own key API_KEY_INVALID,
+        # API_CREDITS_EXHAUSTED, LLM_RATE_LIMITED, API_KEY_REQUIRED) as a
+        # terminal event. Every one is resumable: the run is marked failed and
+        # the next request picks up from its checkpoint. Log class/status/op
+        # only, never message/body (hard rule 5).
+        failure = llm_api_error(exc)
+        _log_import_failed(run_id, current_stage, started_at, failure.code, exc)
         with import_run_context(run_id):
             log_llm_unavailable(_logger, exc, where="create_and_import")
         if import_run is not None:
             stored_code = (
-                "LLM_TIMEOUT" if isinstance(exc, LlmTimeoutError) else "LLM_UNAVAILABLE"
+                "LLM_TIMEOUT" if isinstance(exc, LlmTimeoutError) else failure.code
             )
             import_runs.mark_failed(
                 session,
                 import_run,
                 phase=current_stage,
                 code=stored_code,
-                message="the language model is unavailable",
+                message=failure.message,
                 cost=meter.snapshot(),
             )
-        yield _failed_frame("LLM_UNAVAILABLE", "the language model is unavailable")
+        yield _failed_frame(failure.code, failure.message)
         return
     except snapshots.IdempotencyConflict as exc:
         _log_import_failed(run_id, current_stage, started_at, "IDEMPOTENCY_CONFLICT", exc)

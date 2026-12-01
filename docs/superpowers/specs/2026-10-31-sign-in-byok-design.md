@@ -194,6 +194,13 @@ Each also sets the key's `status`. A Narrative Map 401 is no longer terminal for
 
 **Spending.** Milestone 11's estimate, meter and spending limit apply unchanged. The spending limit (T11.3, PR #57) must land before T12.4, because both pause an import as resumable and share the pause path. In hosted mode the wizard's line already reads "on your API key".
 
+**As built (T12.4 PR):**
+- `llm/writer_client.py` holds the per-writer client, the stop signal (a per-writer generation bumped on key save, replace, remove and account deletion), the limiter and `provider_failure`, the one mapping from SDK errors to codes. Routes, the import stream, the candidate stream and the map worker all use it.
+- A key Anthropic has rejected is refused at once (409 `API_KEY_INVALID`) until the writer saves a new one; a success marks an out-of-credits key working again.
+- A map stopped by a key change fails with `API_KEY_REQUIRED` and resumes at once, since nothing is in flight. A second map while one is running answers 409 `NARRATIVE_MAP_BUSY`.
+- The "not checked" note comes back with the saved edit as `checkSkipped` and shows as a note in Plan. It isn't stored.
+- Relabelling each AI action before it is pressed is follow-up T12.8; until then a pressed action shows the server's message ("Add your Anthropic API key in Settings to use this.").
+
 ## T12.5 Sign out, delete account
 
 **Delete account** (Settings, type your email to confirm) removes everything the writer owns in one transaction:

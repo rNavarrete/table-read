@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { toApiError } from './errors'
+import { ApiError, toApiError, writerKeyMessage } from './errors'
+import { structureErrorMessage } from '../ledger/structure/structureErrors'
 
 const assign = vi.fn()
 
@@ -52,5 +53,48 @@ describe('toApiError when the session has ended (T12.1)', () => {
       ),
     )
     expect(assign).not.toHaveBeenCalled()
+  })
+})
+
+describe('writer key failures (T12.4)', () => {
+  const rejected = new ApiError(409, {
+    code: 'API_KEY_INVALID',
+    message: 'Anthropic rejected your API key. Replace it in Settings.',
+  })
+
+  it.each([
+    ['API_KEY_REQUIRED', 'Add your Anthropic API key in Settings to use this.'],
+    [
+      'API_KEY_INVALID',
+      'Anthropic rejected your API key. Replace it in Settings.',
+    ],
+    [
+      'API_CREDITS_EXHAUSTED',
+      'Your Anthropic account is out of credits or hit its spend limit.',
+    ],
+    [
+      'LLM_RATE_LIMITED',
+      'Anthropic is limiting requests on your account. Paused — continue in a minute.',
+    ],
+  ])('shows %s as the server says it', (code, message) => {
+    expect(writerKeyMessage(new ApiError(409, { code, message }))).toBe(message)
+  })
+
+  it('leaves other errors to each screen', () => {
+    expect(
+      writerKeyMessage(
+        new ApiError(503, { code: 'LLM_UNAVAILABLE', message: 'x' }),
+      ),
+    ).toBeNull()
+    expect(writerKeyMessage(new Error('x'))).toBeNull()
+  })
+
+  it('a rejected key is not shown as the AI being unavailable', () => {
+    expect(structureErrorMessage(rejected)).toBe(rejected.message)
+    expect(
+      structureErrorMessage(
+        new ApiError(503, { code: 'LLM_UNAVAILABLE', message: 'x' }),
+      ),
+    ).toBe('The AI service is unavailable right now. Nothing was saved.')
   })
 })

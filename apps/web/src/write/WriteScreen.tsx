@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { BeatCandidate, CraftLevel, Scene } from 'contract'
 import { getLedger, getProject, patchProject } from '../api/client'
+import { WRITER_KEY_CODES } from '../api/errors'
 import { requireProjectId } from '../projects/projectRouting'
 import { loadResume, saveResume } from '../projects/resumeContext'
 import { AppShell } from '../shell/AppShell'
@@ -336,7 +337,8 @@ export function WriteScreen() {
   })
 
   const llmUnavailableAccept = Object.entries(accept.errorByIndex).find(
-    ([, err]) => err.code === 'LLM_UNAVAILABLE',
+    ([, err]) =>
+      err.code === 'LLM_UNAVAILABLE' || WRITER_KEY_CODES.has(err.code),
   )
 
   if (loadError) {
@@ -384,7 +386,9 @@ export function WriteScreen() {
           tone="danger"
           onDismiss={() => accept.dismissError(Number(llmUnavailableAccept[0]))}
         >
-          {llmUnavailableMessage}
+          {WRITER_KEY_CODES.has(llmUnavailableAccept[1].code)
+            ? llmUnavailableAccept[1].message
+            : llmUnavailableMessage}
         </Toast>
       )}
       <div className="flex h-[calc(100vh-var(--tr-shell-height))] min-h-0 overflow-hidden bg-tr-surface-raised">

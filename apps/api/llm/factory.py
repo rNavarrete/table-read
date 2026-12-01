@@ -46,3 +46,10 @@ def build_sdk_client(api_key: str) -> anthropic.Anthropic:
     return anthropic.Anthropic(
         api_key=api_key, timeout=DEFAULT_LLM_CALL_TIMEOUT_SECONDS, max_retries=0
     )
+
+
+def build_writer_client(api_key: str) -> AnthropicClient:
+    """A writer's own client in hosted mode (T12.4), built from their
+    decrypted key by `llm.writer_client`. Same models and settings as the
+    server's; never called from a test (hard rule 1)."""
+    return AnthropicClient(sdk_client=build_sdk_client(api_key), models=model_pins())

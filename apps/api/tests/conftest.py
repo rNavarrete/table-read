@@ -47,6 +47,20 @@ def _block_real_network(monkeypatch):
     monkeypatch.setattr(socket.socket, "connect", _blocked)
 
 
+@pytest.fixture(autouse=True)
+def _writer_clients_on_the_mock(monkeypatch):
+    """Hosted mode builds each writer's client from their key (T12.4). In
+    tests that client is always a `MockLlmClient` (hard rule 1), and every
+    test starts with no cached clients, generations or limiters."""
+    from llm import writer_client
+    from llm.mock import MockLlmClient
+
+    writer_client.reset()
+    monkeypatch.setattr(writer_client, "inner_factory", lambda _key: MockLlmClient())
+    yield
+    writer_client.reset()
+
+
 @pytest.fixture()
 def db_session():
     from storage.db import Base, SessionLocal, engine

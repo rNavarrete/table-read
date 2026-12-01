@@ -1,4 +1,4 @@
-import { ApiError } from '../../api/errors'
+import { ApiError, writerKeyMessage } from '../../api/errors'
 
 const MESSAGES: Record<string, string> = {
   CONFLICT_STALE_HEAD:
@@ -13,6 +13,7 @@ const MESSAGES: Record<string, string> = {
 /** Writer copy for a failed structure check (data contract §4 codes). */
 export function structureErrorMessage(err: unknown): string {
   return (
+    writerKeyMessage(err) ||
     (err instanceof ApiError && MESSAGES[err.code]) ||
     'The check failed. Nothing was saved.'
   )
