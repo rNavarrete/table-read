@@ -42,6 +42,9 @@ class ProjectRow(Base):
         unique=True, default=None
     )
     creation_request_hash: Mapped[str | None] = mapped_column(default=None)
+    # T12.2: the writer (`users.id`) who owns it. Always NULL in local mode,
+    # where one implicit writer owns everything; required in hosted mode.
+    owner_user_id: Mapped[str | None] = mapped_column(index=True, default=None)
     # §3 "timestamps": server-managed, set on insert. T1.1's mutation
     # transaction is expected to bump updated_at on each mutation; T0.3 only
     # needs the columns populated at seed/create time.
@@ -92,7 +95,11 @@ class ImportRunRow(Base):
     __tablename__ = "import_runs"
 
     id: Mapped[str] = mapped_column(primary_key=True)
+    # In hosted mode prefixed with the owner's id (auth.ownership.
+    # scoped_idempotency_key), so keys are unique per writer.
     idempotency_key: Mapped[str] = mapped_column(unique=True, index=True)
+    # T12.2: as `ProjectRow.owner_user_id`.
+    owner_user_id: Mapped[str | None] = mapped_column(index=True, default=None)
     request_hash: Mapped[str] = mapped_column(index=True)
     source_hash: Mapped[str] = mapped_column(index=True)
     analysis_version: Mapped[str]

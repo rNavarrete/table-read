@@ -92,6 +92,7 @@ def create_project(
     *,
     creation_idempotency_key: str | None = None,
     creation_request_hash: str | None = None,
+    owner_user_id: str | None = None,
 ) -> ProjectRow:
     """Create a project and its root snapshot atomically (data contract §4).
 
@@ -113,6 +114,7 @@ def create_project(
             head_snapshot_id=snapshot_id,
             creation_idempotency_key=creation_idempotency_key,
             creation_request_hash=creation_request_hash,
+            owner_user_id=owner_user_id,
         )
         session.add(project)
         session.add(
@@ -192,6 +194,7 @@ def create_project_with_state(
     *,
     creation_idempotency_key: str | None = None,
     creation_request_hash: str | None = None,
+    owner_user_id: str | None = None,
 ) -> SnapshotRow:
     """Atomic create-and-import write (data contract §9.3): create the
     project row and its **one** root snapshot (`parent_id: null`) already
@@ -217,6 +220,7 @@ def create_project_with_state(
             head_snapshot_id=snapshot_id,
             creation_idempotency_key=creation_idempotency_key,
             creation_request_hash=creation_request_hash,
+            owner_user_id=owner_user_id,
         )
         session.add(project)
         snapshot = SnapshotRow(
@@ -509,6 +513,16 @@ def purge_project(session: Session, project_id: str) -> None:
     text. A run a worker may still be writing is left to the retention sweep.
     """
     try:
+        # T12.2: only the deleting writer's runs. Two writers can import the
+        # same script; matching by its hash alone would delete the other
+        # writer's saved import.
+        project = session.get(ProjectRow, project_id)
+        owner = project.owner_user_id if project is not None else None
+        same_owner = (
+            ImportRunRow.owner_user_id.is_(None)
+            if owner is None
+            else ImportRunRow.owner_user_id == owner
+        )
         source_hashes = session.query(ImportRunRow.source_hash).filter_by(
             result_project_id=project_id
         )
@@ -522,7 +536,8 @@ def purge_project(session: Session, project_id: str) -> None:
                         (ImportRunRow.status != "completed")
                         & (ImportRunRow.updated_at < _utcnow() - RUN_RECOVERY_AGE),
                     )
-                    & ImportRunRow.source_hash.in_(source_hashes.scalar_subquery()),
+                    & ImportRunRow.source_hash.in_(source_hashes.scalar_subquery())
+                    & same_owner,
                 )
             )
         ]

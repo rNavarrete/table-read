@@ -68,6 +68,21 @@ def ensure_storage_schema() -> None:
                     )
                 )
 
+        # T12.2: who owns each project and import run.
+        for table in ("projects", "import_runs"):
+            if inspector.has_table(table) and "owner_user_id" not in {
+                column["name"] for column in inspector.get_columns(table)
+            }:
+                connection.execute(
+                    text(f"ALTER TABLE {table} ADD COLUMN owner_user_id VARCHAR")
+                )
+                connection.execute(
+                    text(
+                        f"CREATE INDEX IF NOT EXISTS ix_{table}_owner_user_id "
+                        f"ON {table} (owner_user_id)"
+                    )
+                )
+
         # T11.1: an import run's cost and receipt.
         if inspector.has_table("import_runs") and "cost" not in {
             column["name"] for column in inspector.get_columns("import_runs")

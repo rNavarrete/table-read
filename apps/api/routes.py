@@ -25,6 +25,16 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 import develop
+from auth.deps import current_user
+from auth.ownership import (
+    owned_change_set,
+    owned_fact,
+    owned_flag,
+    owned_project,
+    owner_id_for,
+    scoped_idempotency_key,
+)
+from auth.service import SignedInUser
 from drama_manager import (
     accept,
     candidates,
@@ -92,14 +102,29 @@ from storage.snapshots import MutationState
 
 _IMPORT_FORMATS = {"fountain", "text"}
 
-router = APIRouter(prefix="/api/v1/projects", tags=["projects"])
-ledger_router = APIRouter(prefix="/api/v1/ledger", tags=["ledger"])
+# T12.2: every router runs its ownership gate (auth/ownership.py) before any
+# route that takes a project or child id; tests/test_ownership.py fails if a
+# route escapes them.
+router = APIRouter(
+    prefix="/api/v1/projects", tags=["projects"], dependencies=[Depends(owned_project)]
+)
+ledger_router = APIRouter(
+    prefix="/api/v1/ledger", tags=["ledger"], dependencies=[Depends(owned_fact)]
+)
 # Top-level flag mutations (data contract §4): `POST /consistency-flags/{fid}/dismiss`
 # — not nested under `/projects/{pid}`, same shape as `/ledger/{factId}/*`.
-flags_router = APIRouter(prefix="/api/v1/consistency-flags", tags=["consistency-flags"])
+flags_router = APIRouter(
+    prefix="/api/v1/consistency-flags",
+    tags=["consistency-flags"],
+    dependencies=[Depends(owned_flag)],
+)
 # Top-level Change Set mutations (data contract §4 Review): preview / apply /
 # discard / flag — not nested under `/projects/{pid}` (create stays nested).
-change_sets_router = APIRouter(prefix="/api/v1/change-sets", tags=["change-sets"])
+change_sets_router = APIRouter(
+    prefix="/api/v1/change-sets",
+    tags=["change-sets"],
+    dependencies=[Depends(owned_change_set)],
+)
 
 
 def _get_project_or_404(session: Session, pid: str) -> ProjectRow:
@@ -207,8 +232,14 @@ def _resolve_create_idempotency(
 
 
 @router.get("", response_model=list[ProjectSummary])
-def list_projects(session: Session = Depends(get_session)) -> list[dict]:
-    projects = session.query(ProjectRow).order_by(ProjectRow.updated_at.desc()).all()
+def list_projects(
+    session: Session = Depends(get_session),
+    user: SignedInUser = Depends(current_user),
+) -> list[dict]:
+    query = session.query(ProjectRow)
+    if (owner := owner_id_for(user)) is not None:
+        query = query.filter(ProjectRow.owner_user_id == owner)
+    projects = query.order_by(ProjectRow.updated_at.desc()).all()
     return [_project_summary(session, project) for project in projects]
 
 
@@ -216,10 +247,12 @@ def list_projects(session: Session = Depends(get_session)) -> list[dict]:
 def create_project(
     body: ProjectCreateRequest,
     session: Session = Depends(get_session),
+    user: SignedInUser = Depends(current_user),
     idempotency_key: str = Header(..., alias="Idempotency-Key"),
 ) -> dict:
     if not idempotency_key.strip():
         raise ApiError(400, "VALIDATION", "Idempotency-Key must not be empty")
+    idempotency_key = scoped_idempotency_key(user, idempotency_key)
 
     request_hash = _creation_request_hash(body)
     if existing_doc := _resolve_create_idempotency(session, idempotency_key, request_hash):
@@ -236,6 +269,7 @@ def create_project(
             instruction="Project created",
             creation_idempotency_key=idempotency_key,
             creation_request_hash=request_hash,
+            owner_user_id=owner_id_for(user),
         )
     except IntegrityError:
         session.rollback()
@@ -250,6 +284,7 @@ def create_and_import_project(
     body: ProjectImportCreateRequest,
     session: Session = Depends(get_session),
     llm: LlmClient = Depends(get_llm_client),
+    user: SignedInUser = Depends(current_user),
     idempotency_key: str = Header(..., alias="Idempotency-Key"),
 ) -> StreamingResponse:
     """Atomic create-and-import (data contract §9.3): `POST /projects/import`
@@ -266,6 +301,8 @@ def create_and_import_project(
     frame is the terminal `complete` (`create_import.replay_events`)."""
     if not idempotency_key.strip():
         raise ApiError(400, "VALIDATION", "Idempotency-Key must not be empty")
+    idempotency_key = scoped_idempotency_key(user, idempotency_key)
+    owner_user_id = owner_id_for(user)
 
     request_hash = _creation_request_hash(body)
     try:
@@ -285,6 +322,7 @@ def create_and_import_project(
             idempotency_key=idempotency_key,
             request_hash=request_hash,
             content=body.source.content,
+            owner_user_id=owner_user_id,
         )
     except import_runs.ImportRunConflict as exc:
         raise ApiError(409, "IDEMPOTENCY_CONFLICT", str(exc)) from exc
@@ -301,6 +339,7 @@ def create_and_import_project(
         creation_request_hash=request_hash,
         import_run=import_run,
         should_execute=should_execute,
+        owner_user_id=owner_user_id,
         max_cost_usd=body.max_cost_usd,
     )
     return StreamingResponse(
